@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PM Digitalization Checklist (1:1 Excel Engine)</title>
+  <title>PM Digitalization Checklist (3-Section Workflow)</title>
   <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
   <style>
     :root {
@@ -13,6 +13,7 @@
       --primary-dark: #1e40af;
       --success: #15803d;
       --danger: #b91c1c;
+      --warning: #b45309;
       --text: #0f172a;
       --muted: #64748b;
       --border: #cbd5e1;
@@ -37,25 +38,45 @@
     }
     .quick-btns button:hover { background: #e2e8f0; }
 
-    #appScreen { display: none; max-width: 1280px; margin: 0 auto; padding: 16px; }
+    #appScreen { display: none; max-width: 1320px; margin: 0 auto; padding: 16px; }
     header {
       background: #0f172a; color: #fff; padding: 14px 18px; border-radius: 12px;
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
     header h2 { margin: 0; font-size: 18px; }
     .user-bar { display: flex; align-items: center; gap: 10px; font-size: 13px; flex-wrap: wrap; }
     .badge {
       padding: 4px 10px; border-radius: 999px; font-weight: 700; font-size: 11px;
-      text-transform: uppercase; letter-spacing: 0.4px;
+      text-transform: uppercase; letter-spacing: 0.4px; display: inline-block;
     }
     .badge-tech { background: #dbeafe; color: #1e40af; }
     .badge-eng { background: #fef3c7; color: #92400e; }
     .badge-status { background: #e2e8f0; color: #334155; }
+    .badge-pending { background: #fef3c7; color: #92400e; }
     .badge-approved { background: #dcfce7; color: #166534; }
     .badge-rejected { background: #fee2e2; color: #991b1b; }
 
-    .grid { display: grid; grid-template-columns: 330px 1fr; gap: 16px; align-items: start; }
+    /* 3-Section Navigation Tabs */
+    .nav-tabs {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px;
+      background: #fff; padding: 8px; border-radius: 12px; border: 1px solid var(--border);
+    }
+    .tab-btn {
+      flex: 1; min-width: 180px; padding: 11px 14px; border: 1px solid transparent;
+      border-radius: 8px; background: transparent; color: #475569; font-size: 13px;
+      font-weight: 700; cursor: pointer; display: flex; align-items: center;
+      justify-content: center; gap: 8px; transition: 0.15s;
+    }
+    .tab-btn:hover { background: #f1f5f9; }
+    .tab-btn.active { background: var(--primary); color: #fff; }
+    .tab-count {
+      padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 800;
+      background: #e2e8f0; color: #0f172a;
+    }
+    .tab-btn.active .tab-count { background: rgba(255,255,255,0.22); color: #fff; }
+
+    .grid { display: grid; grid-template-columns: 320px 1fr; gap: 16px; align-items: start; }
     @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
 
     .card {
@@ -89,7 +110,8 @@
     .btn-sm { padding: 6px 10px; font-size: 12px; }
     .btn-block { width: 100%; margin-top: 8px; }
 
-    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; align-items: center; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; align-items: center; justify-content: space-between; }
+    .toolbar-left { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .pill-1to1 {
       font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
       background: #dcfce7; color: #166534; border: 1px solid #86efac;
@@ -112,7 +134,7 @@
 
     .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th, td { border: 1px solid #e2e8f0; padding: 8px; text-align: left; vertical-align: top; }
+    th, td { border: 1px solid #e2e8f0; padding: 8px; text-align: left; vertical-align: middle; }
     th { background: #f8fafc; font-size: 12px; color: #334155; white-space: nowrap; }
     .status-group { display: flex; gap: 4px; }
     .st-btn {
@@ -128,9 +150,7 @@
       padding: 10px 12px; background: #f8fafc; border-radius: 8px; margin-bottom: 12px;
       border: 1px solid #e2e8f0;
     }
-    .signoff-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
-    @media (max-width: 700px) { .signoff-grid { grid-template-columns: 1fr; } }
-    .sign-box { border: 1px solid var(--border); border-radius: 10px; padding: 14px; background: #f8fafc; }
+    .sign-box { border: 1px solid var(--border); border-radius: 10px; padding: 14px; background: #f8fafc; margin-top: 14px; }
     .sign-box h4 { margin: 0 0 8px; font-size: 14px; }
     .stamp {
       margin-top: 8px; padding: 8px 10px; border-radius: 8px; font-size: 12px;
@@ -139,9 +159,25 @@
     .stamp-reject { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
     .hint { font-size: 11px; color: var(--muted); margin-top: 4px; }
     .err { color: var(--danger); font-size: 12px; margin-top: 8px; font-weight: 600; }
+    .empty-state { text-align: center; padding: 36px 16px; color: var(--muted); font-size: 14px; }
+
+    /* Modal for Reviewing Pending / Approved Records */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15,23,42,0.65);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 999;
+    }
+    .modal-box {
+      background: #fff; border-radius: 14px; width: 100%; max-width: 1050px;
+      max-height: 92vh; overflow-y: auto; padding: 20px; box-shadow: 0 24px 50px rgba(0,0,0,0.35);
+    }
+    .modal-head {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      border-bottom: 1px solid #e2e8f0; padding-bottom: 10px; margin-bottom: 14px;
+    }
+    .modal-head h3 { margin: 0; font-size: 17px; }
 
     @media print {
-      header, .no-print, .sidebar { display: none !important; }
+      header, .nav-tabs, .no-print, .sidebar { display: none !important; }
       #appScreen { display: block !important; max-width: 100%; padding: 0; }
       .grid { display: block; }
       .card { border: none; padding: 0; }
@@ -174,133 +210,179 @@
     <header>
       <div>
         <h2>PM Digitalization Checklist</h2>
-        <div style="font-size:12px; color:#cbd5e1;">Exact 1:1 Excel Template Engine • Work Week Tracking • Dual Sign-Off</div>
+        <div style="font-size:12px; color:#cbd5e1;">1:1 Original Excel Engine • Pending Queue • Approved Tracking Records</div>
       </div>
       <div class="user-bar">
         <span id="userBadge" class="badge"></span>
-        <span id="workflowBadge" class="badge badge-status"></span>
         <button class="btn btn-outline btn-sm" onclick="logout()">Switch User</button>
       </div>
     </header>
 
-    <div class="grid">
-      <!-- SIDEBAR -->
-      <div class="sidebar no-print">
-        <div class="card">
-          <h3>1. Machine Templates</h3>
-          <div id="engTemplateControls">
-            <input type="file" id="excelInput" accept=".xlsx" multiple style="display:none" onchange="handleExcelUpload(event)" />
-            <button class="btn btn-primary btn-block" onclick="document.getElementById('excelInput').click()">
-              + Upload Original Excel (.xlsx)
+    <!-- 3 SECTIONS NAVIGATION -->
+    <div class="nav-tabs no-print">
+      <button id="tabBtnFill" class="tab-btn active" onclick="switchTab('fill')">
+        1. Fill-In & Templates
+      </button>
+      <button id="tabBtnPending" class="tab-btn" onclick="switchTab('pending')">
+        2. Pending Engineer <span id="countPending" class="tab-count">0</span>
+      </button>
+      <button id="tabBtnApproved" class="tab-btn" onclick="switchTab('approved')">
+        3. Approved Records <span id="countApproved" class="tab-count">0</span>
+      </button>
+    </div>
+
+    <!-- ==================== SECTION 1: FILL-IN & TEMPLATES ==================== -->
+    <div id="secFill">
+      <div class="grid">
+        <div class="sidebar no-print">
+          <div class="card">
+            <h3>1. Machine Templates</h3>
+            <div id="engTemplateControls">
+              <input type="file" id="excelInput" accept=".xlsx" multiple style="display:none" onchange="handleExcelUpload(event)" />
+              <button class="btn btn-primary btn-block" onclick="document.getElementById('excelInput').click()">
+                + Upload Original Excel (.xlsx)
+              </button>
+              <div class="hint">Engineer only: Upload <b>.xlsx</b> templates. Original layout, borders, merged cells & signature positions are preserved 1:1.</div>
+            </div>
+
+            <label for="templateSelect">Select Machine Template</label>
+            <select id="templateSelect" onchange="loadSelectedTemplate()"></select>
+            <button id="btnDeleteTpl" class="btn btn-outline btn-sm btn-block" onclick="deleteCurrentTemplate()" style="color:#b91c1c;">
+              Delete Selected Template
             </button>
-            <div class="hint">Engineer only: Upload <b>.xlsx</b> templates. Original layout, borders, merged cells & formulas are preserved 1:1.</div>
           </div>
 
-          <label for="templateSelect">Select Machine Template</label>
-          <select id="templateSelect" onchange="loadSelectedTemplate()"></select>
-          <button id="btnDeleteTpl" class="btn btn-outline btn-sm btn-block" onclick="deleteCurrentTemplate()" style="color:#b91c1c;">
-            Delete Selected Template
+          <div class="card">
+            <h3>2. PM Details & Work Week</h3>
+            <label>Equipment / Template Name</label>
+            <input id="metaEquipment" oninput="saveMeta()" />
+
+            <label>Asset / Machine ID (Auto-Detected)</label>
+            <input id="metaAssetId" placeholder="e.g. DA#38 / ROV # 4 / STC # 2" oninput="saveMeta()" />
+
+            <label>Record Date</label>
+            <input id="metaDate" type="date" oninput="saveMeta()" />
+
+            <div class="row-2">
+              <div>
+                <label>PM DONE (WW)</label>
+                <input id="metaPmDone" placeholder="WW700" oninput="onPmDoneChange()" />
+              </div>
+              <div>
+                <label>Cycle (+WW)</label>
+                <select id="metaCycle" onchange="onPmDoneChange()">
+                  <option value="2">+2 WW (2-Weekly)</option>
+                  <option value="4">+4 WW (Monthly)</option>
+                  <option value="10">+10 WW</option>
+                  <option value="13" selected>+13 WW (Quarterly)</option>
+                  <option value="26">+26 WW (Half-Yearly)</option>
+                  <option value="52">+52 WW (Yearly)</option>
+                </select>
+              </div>
+            </div>
+
+            <label>PM DUE (WW)</label>
+            <input id="metaPmDue" placeholder="WW713" oninput="saveMeta()" />
+            <div class="hint">Injected directly into the original Excel cells upon export.</div>
+          </div>
+        </div>
+
+        <div>
+          <div class="card">
+            <div class="toolbar no-print">
+              <div class="toolbar-left">
+                <button class="btn btn-success" onclick="exportExactExcel(state)">Export Draft 1:1 Excel (.xlsx)</button>
+                <button class="btn btn-outline" onclick="window.print()">Print / Save PDF</button>
+                <button class="btn btn-outline" onclick="resetChecklist()" style="color:#b91c1c;">Reset Form</button>
+              </div>
+              <span id="modePill" class="pill-generic">Built-in Template</span>
+            </div>
+
+            <div id="rejectedBanner" class="stamp stamp-reject" style="display:none; margin-bottom:12px;"></div>
+
+            <div id="toolsBox" class="tools-box">
+              <h4>Tools & Equipment Required (Reference Only)</h4>
+              <div id="toolsList" class="tools-list"></div>
+            </div>
+
+            <div class="summary-bar" id="summaryBar"></div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th style="width:40px;">No</th>
+                    <th>Module / Area</th>
+                    <th>Inspection Item</th>
+                    <th>Requirements / Spec</th>
+                    <th style="width:155px;">Status</th>
+                    <th style="width:120px;">Actual / Reading</th>
+                    <th style="width:160px;">Remarks</th>
+                  </tr>
+                </thead>
+                <tbody id="checklistBody"></tbody>
+              </table>
+            </div>
+
+            <!-- STAGE 1: TECHNICIAN SUBMIT TO PENDING ENGINEER -->
+            <div class="sign-box">
+              <h4>Stage 1: Technician Sign-Off & Submit to Pending Engineer</h4>
+              <div class="row-2">
+                <div>
+                  <label>Technician Name / Employee No.</label>
+                  <input id="techName" placeholder="e.g. 40411 / Full Name" oninput="saveMeta()" />
+                </div>
+                <div>
+                  <label>Technician Notes (Optional)</label>
+                  <input id="techNotes" placeholder="Additional notes if any" oninput="saveMeta()" />
+                </div>
+              </div>
+              <button class="btn btn-primary btn-block no-print" id="btnTechSign" onclick="submitToPending()">
+                Sign Off & Send to Pending Engineer
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== SECTION 2: PENDING ENGINEER ==================== -->
+    <div id="secPending" style="display:none;">
+      <div class="card">
+        <div class="toolbar">
+          <div class="toolbar-left">
+            <h3 style="border:none; margin:0; padding:0;">Pending Engineer Verification Queue</h3>
+          </div>
+          <div class="hint" style="margin:0;">Engineers can click <b>Review & Verify</b> to approve or reject submitted checklists.</div>
+        </div>
+        <div class="table-wrap" id="pendingTableWrap"></div>
+      </div>
+    </div>
+
+    <!-- ==================== SECTION 3: APPROVED RECORDS ==================== -->
+    <div id="secApproved" style="display:none;">
+      <div class="card">
+        <div class="toolbar">
+          <div class="toolbar-left" style="flex:1; min-width:240px;">
+            <input id="approvedSearch" placeholder="Search Machine ID, Equipment, WW (e.g. WW700), or Name..." oninput="renderApprovedSection()" style="max-width:420px;" />
+          </div>
+          <button class="btn btn-success btn-sm" onclick="exportMasterTrackingLog()">
+            Export Master Tracking Log (.xlsx)
           </button>
         </div>
-
-        <div class="card">
-          <h3>2. PM Details & Work Week</h3>
-          <label>Equipment / Template Name</label>
-          <input id="metaEquipment" oninput="saveMeta()" />
-
-          <label>Asset / Machine ID (Auto-Detected)</label>
-          <input id="metaAssetId" placeholder="e.g. DA#38 / ROV # 4 / STC # 2" oninput="saveMeta()" />
-
-          <label>Record Date</label>
-          <input id="metaDate" type="date" oninput="saveMeta()" />
-
-          <div class="row-2">
-            <div>
-              <label>PM DONE (WW)</label>
-              <input id="metaPmDone" placeholder="WW700" oninput="onPmDoneChange()" />
-            </div>
-            <div>
-              <label>Cycle (+WW)</label>
-              <select id="metaCycle" onchange="onPmDoneChange()">
-                <option value="2">+2 WW (2-Weekly)</option>
-                <option value="4">+4 WW (Monthly)</option>
-                <option value="10">+10 WW</option>
-                <option value="13" selected>+13 WW (Quarterly)</option>
-                <option value="26">+26 WW (Half-Yearly)</option>
-                <option value="52">+52 WW (Yearly)</option>
-              </select>
-            </div>
-          </div>
-
-          <label>PM DUE (WW)</label>
-          <input id="metaPmDue" placeholder="WW713" oninput="saveMeta()" />
-          <div class="hint">Injected directly into the original Excel cells upon export.</div>
-        </div>
+        <div class="table-wrap" id="approvedTableWrap"></div>
       </div>
+    </div>
+  </div>
 
-      <!-- MAIN CONTENT -->
-      <div>
-        <div class="card">
-          <div class="toolbar no-print">
-            <button class="btn btn-success" onclick="exportExactExcel()">Export 1:1 Excel (.xlsx)</button>
-            <button class="btn btn-outline" onclick="window.print()">Print / Save PDF</button>
-            <button class="btn btn-outline" onclick="resetChecklist()" style="color:#b91c1c;">Reset Form</button>
-            <span id="modePill" class="pill-generic">Built-in Template</span>
-          </div>
-
-          <div id="toolsBox" class="tools-box">
-            <h4>Tools & Equipment Required (Reference Only)</h4>
-            <div id="toolsList" class="tools-list"></div>
-          </div>
-
-          <div class="summary-bar" id="summaryBar"></div>
-
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th style="width:40px;">No</th>
-                  <th>Module / Area</th>
-                  <th>Inspection Item</th>
-                  <th>Requirements / Spec</th>
-                  <th style="width:155px;">Status</th>
-                  <th style="width:120px;">Actual / Reading</th>
-                  <th style="width:160px;">Remarks</th>
-                </tr>
-              </thead>
-              <tbody id="checklistBody"></tbody>
-            </table>
-          </div>
-
-          <!-- DUAL SIGN-OFF -->
-          <div class="signoff-grid">
-            <div class="sign-box">
-              <h4>Stage 1: Technician Sign-Off</h4>
-              <label>Technician Name / Employee No.</label>
-              <input id="techName" placeholder="e.g. 40411 / Full Name" oninput="saveMeta()" />
-              <label>Technician Notes (Optional)</label>
-              <input id="techNotes" placeholder="Additional notes if any" oninput="saveMeta()" />
-              <button class="btn btn-primary btn-block no-print" id="btnTechSign" onclick="signOffTech()">
-                Sign Off as Technician
-              </button>
-              <div id="techStamp"></div>
-            </div>
-
-            <div class="sign-box">
-              <h4>Stage 2: Engineer Verification</h4>
-              <label>Engineer Name / Employee No.</label>
-              <input id="engName" placeholder="Enter full name" oninput="saveMeta()" />
-              <label>Engineer Notes</label>
-              <input id="engNotes" placeholder="Approval notes or rejection reason" oninput="saveMeta()" />
-              <div class="row-2 no-print" style="margin-top:8px;">
-                <button class="btn btn-success" id="btnEngApprove" onclick="approveEng()">Approve & Close</button>
-                <button class="btn btn-danger" id="btnEngReject" onclick="rejectEng()">Reject to Tech</button>
-              </div>
-              <div id="engStamp"></div>
-            </div>
-          </div>
-        </div>
+  <!-- REVIEW / VIEW MODAL -->
+  <div id="reviewModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="modalTitle">PM Record Review</h3>
+        <button class="btn btn-outline btn-sm" onclick="closeModal()">Close</button>
       </div>
+      <div id="modalBody"></div>
     </div>
   </div>
 
@@ -311,7 +393,7 @@
   };
 
   // IndexedDB for storing exact original .xlsx binaries
-  const DB_NAME = 'PM_Exact_Templates_DB_v7';
+  const DB_NAME = 'PM_Exact_Templates_DB_v8';
   const STORE_NAME = 'xlsx_files';
 
   function openDB() {
@@ -322,7 +404,6 @@
       req.onerror = () => reject(req.error);
     });
   }
-
   async function saveOriginalFile(name, arrayBuffer) {
     const db = await openDB();
     return new Promise((resolve, reject) => {
@@ -332,7 +413,6 @@
       tx.onerror = () => reject(tx.error);
     });
   }
-
   async function getOriginalFile(name) {
     const db = await openDB();
     return new Promise((resolve, reject) => {
@@ -342,7 +422,6 @@
       req.onerror = () => reject(req.error);
     });
   }
-
   async function deleteOriginalFile(name) {
     const db = await openDB();
     return new Promise((resolve, reject) => {
@@ -373,8 +452,10 @@
   };
 
   let currentUser = null;
-  let templates = JSON.parse(localStorage.getItem('pm_templates_v7') || 'null') || structuredClone(DEFAULT_TEMPLATES);
-  let state = JSON.parse(localStorage.getItem('pm_state_v7') || 'null') || createInitialState(Object.keys(templates)[0]);
+  let activeTab = 'fill';
+  let templates = JSON.parse(localStorage.getItem('pm_templates_v8') || 'null') || structuredClone(DEFAULT_TEMPLATES);
+  let records = JSON.parse(localStorage.getItem('pm_records_v8') || '[]');
+  let state = JSON.parse(localStorage.getItem('pm_state_v8') || 'null') || createInitialState(Object.keys(templates)[0]);
 
   function todayISO() {
     return new Date().toISOString().split('T')[0];
@@ -397,6 +478,7 @@
     const cycle = tpl.cycle || 13;
     const pmDone = 'WW700';
     return {
+      recordId: null, // links to existing record if re-editing a rejected submission
       templateName: tplName,
       hasOriginalXlsx: !!tpl.hasOriginalXlsx,
       sheetName: tpl.sheetName || '',
@@ -421,8 +503,9 @@
   }
 
   function persist() {
-    localStorage.setItem('pm_templates_v7', JSON.stringify(templates));
-    localStorage.setItem('pm_state_v7', JSON.stringify(state));
+    localStorage.setItem('pm_templates_v8', JSON.stringify(templates));
+    localStorage.setItem('pm_records_v8', JSON.stringify(records));
+    localStorage.setItem('pm_state_v8', JSON.stringify(state));
   }
 
   function quickFill(u, p) {
@@ -439,6 +522,9 @@
       err.textContent = '';
       document.getElementById('loginScreen').style.display = 'none';
       document.getElementById('appScreen').style.display = 'block';
+      // Default Engineer to Pending tab if there are pending items
+      const pendingCount = records.filter(r => r.workflow === 'PENDING_ENG').length;
+      activeTab = (currentUser.role === 'eng' && pendingCount > 0) ? 'pending' : 'fill';
       renderAll();
     } else {
       err.textContent = 'Invalid User ID or Password. Use TECHNICIAN (1234) or ENGINEER (4321).';
@@ -447,8 +533,14 @@
 
   function logout() {
     currentUser = null;
+    closeModal();
     document.getElementById('appScreen').style.display = 'none';
     document.getElementById('loginScreen').style.display = 'flex';
+  }
+
+  function switchTab(tab) {
+    activeTab = tab;
+    renderAll();
   }
 
   function onPmDoneChange() {
@@ -470,8 +562,6 @@
     state.pmDue = document.getElementById('metaPmDue').value.trim().toUpperCase();
     state.techName = document.getElementById('techName').value;
     state.techNotes = document.getElementById('techNotes').value;
-    state.engName = document.getElementById('engName').value;
-    state.engNotes = document.getElementById('engNotes').value;
     persist();
   }
 
@@ -508,6 +598,27 @@
     uBadge.textContent = currentUser.label;
     uBadge.className = 'badge ' + (isEng ? 'badge-eng' : 'badge-tech');
 
+    // Update Tab visibility & counters
+    const pendingList = records.filter(r => r.workflow === 'PENDING_ENG' || r.workflow === 'REJECTED');
+    const approvedList = records.filter(r => r.workflow === 'APPROVED');
+    document.getElementById('countPending').textContent = pendingList.length;
+    document.getElementById('countApproved').textContent = approvedList.length;
+
+    document.getElementById('tabBtnFill').classList.toggle('active', activeTab === 'fill');
+    document.getElementById('tabBtnPending').classList.toggle('active', activeTab === 'pending');
+    document.getElementById('tabBtnApproved').classList.toggle('active', activeTab === 'approved');
+
+    document.getElementById('secFill').style.display = activeTab === 'fill' ? 'block' : 'none';
+    document.getElementById('secPending').style.display = activeTab === 'pending' ? 'block' : 'none';
+    document.getElementById('secApproved').style.display = activeTab === 'approved' ? 'block' : 'none';
+
+    renderFillSection();
+    renderPendingSection();
+    renderApprovedSection();
+  }
+
+  function renderFillSection() {
+    const isEng = currentUser.role === 'eng';
     document.getElementById('engTemplateControls').style.display = isEng ? 'block' : 'none';
     document.getElementById('btnDeleteTpl').style.display = isEng ? 'block' : 'none';
 
@@ -520,16 +631,6 @@
       pill.className = 'pill-generic';
     }
 
-    const wBadge = document.getElementById('workflowBadge');
-    const wMap = {
-      IN_PROGRESS: ['In Progress', 'badge-status'],
-      PENDING_ENG: ['Pending Engineer', 'badge-eng'],
-      APPROVED:    ['Approved & Closed', 'badge-approved'],
-      REJECTED:    ['Rejected - Fix Needed', 'badge-rejected']
-    };
-    wBadge.textContent = wMap[state.workflow][0];
-    wBadge.className = 'badge ' + wMap[state.workflow][1];
-
     renderTemplateDropdown();
 
     document.getElementById('metaEquipment').value = state.equipment || '';
@@ -540,8 +641,14 @@
     document.getElementById('metaPmDue').value = state.pmDue || 'WW713';
     document.getElementById('techName').value = state.techName || '';
     document.getElementById('techNotes').value = state.techNotes || '';
-    document.getElementById('engName').value = state.engName || '';
-    document.getElementById('engNotes').value = state.engNotes || '';
+
+    const rejBanner = document.getElementById('rejectedBanner');
+    if (state.workflow === 'REJECTED' && state.engNotes) {
+      rejBanner.style.display = 'block';
+      rejBanner.innerHTML = `<b>Returned by Engineer (${escapeHtml(state.engName || 'ENG')}):</b> ${escapeHtml(state.engNotes)} — Please fix and re-submit.`;
+    } else {
+      rejBanner.style.display = 'none';
+    }
 
     const toolsBox = document.getElementById('toolsBox');
     if (state.tools && state.tools.length > 0) {
@@ -551,17 +658,10 @@
       toolsBox.style.display = 'none';
     }
 
-    const canEditChecklist = currentUser.role === 'tech' && (state.workflow === 'IN_PROGRESS' || state.workflow === 'REJECTED');
-    const canEngAct = isEng && state.workflow === 'PENDING_ENG';
-
-    document.getElementById('btnTechSign').disabled = !canEditChecklist;
-    document.getElementById('techName').disabled = !canEditChecklist;
-    document.getElementById('techNotes').disabled = !canEditChecklist;
-
-    document.getElementById('btnEngApprove').disabled = !canEngAct;
-    document.getElementById('btnEngReject').disabled = !canEngAct;
-    document.getElementById('engName').disabled = !canEngAct;
-    document.getElementById('engNotes').disabled = !canEngAct;
+    const canEdit = currentUser.role === 'tech';
+    document.getElementById('btnTechSign').disabled = !canEdit;
+    document.getElementById('techName').disabled = !canEdit;
+    document.getElementById('techNotes').disabled = !canEdit;
 
     const total = state.items.length;
     const pass = state.items.filter(i => i.status === 'Pass').length;
@@ -588,28 +688,133 @@
           <div class="status-group">
             ${['Pass','Fail','N/A'].map(st => `
               <button type="button" class="st-btn ${row.status===st ? (st==='Pass'?'active-pass':st==='Fail'?'active-fail':'active-na') : ''}"
-                ${canEditChecklist ? '' : 'disabled'}
+                ${canEdit ? '' : 'disabled'}
                 onclick="setStatus(${idx}, '${st}')">${st}</button>
             `).join('')}
           </div>
         </td>
-        <td><input value="${escapeHtml(row.reading)}" ${canEditChecklist ? '' : 'disabled'} oninput="setField(${idx},'reading',this.value)" placeholder="Value" /></td>
-        <td><input value="${escapeHtml(row.remarks)}" ${canEditChecklist ? '' : 'disabled'} oninput="setField(${idx},'remarks',this.value)" placeholder="Remarks" /></td>
+        <td><input value="${escapeHtml(row.reading)}" ${canEdit ? '' : 'disabled'} oninput="setField(${idx},'reading',this.value)" placeholder="Value" /></td>
+        <td><input value="${escapeHtml(row.remarks)}" ${canEdit ? '' : 'disabled'} oninput="setField(${idx},'remarks',this.value)" placeholder="Remarks" /></td>
       </tr>
     `).join('');
+  }
 
-    document.getElementById('techStamp').innerHTML = state.techSign
-      ? `<div class="stamp">Signed by <b>${escapeHtml(state.techSign.name)}</b> (${state.techSign.id})<br>${state.techSign.time}</div>`
-      : '';
-    document.getElementById('engStamp').innerHTML = state.engSign
-      ? `<div class="stamp ${state.engSign.decision==='REJECTED'?'stamp-reject':''}">${state.engSign.decision} by <b>${escapeHtml(state.engSign.name)}</b> (${state.engSign.id})<br>${state.engSign.time}</div>`
-      : '';
+  function renderPendingSection() {
+    const wrap = document.getElementById('pendingTableWrap');
+    const list = records.filter(r => r.workflow === 'PENDING_ENG' || r.workflow === 'REJECTED');
+    if (list.length === 0) {
+      wrap.innerHTML = `<div class="empty-state">No checklists pending Engineer verification right now.</div>`;
+      return;
+    }
+
+    const isEng = currentUser.role === 'eng';
+    wrap.innerHTML = `
+      <table>
+        <thead>
+          <tr>
+            <th>Machine ID</th>
+            <th>Equipment / Template</th>
+            <th>Record Date</th>
+            <th>PM DONE / DUE</th>
+            <th>Technician</th>
+            <th>Result</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${list.map(r => {
+            const p = r.items.filter(i => i.status === 'Pass').length;
+            const f = r.items.filter(i => i.status === 'Fail').length;
+            const stBadge = r.workflow === 'PENDING_ENG'
+              ? '<span class="badge badge-pending">Pending Engineer</span>'
+              : '<span class="badge badge-rejected">Rejected - Fix Needed</span>';
+            return `
+              <tr>
+                <td><b>${escapeHtml(r.assetId || '-')}</b></td>
+                <td>${escapeHtml(r.equipment)}</td>
+                <td>${escapeHtml(r.recordDate)}</td>
+                <td><b>${escapeHtml(r.pmDone)}</b> → ${escapeHtml(r.pmDue)}</td>
+                <td>${escapeHtml(r.techSign ? r.techSign.name : r.techName)}<br><span class="hint">${escapeHtml(r.techSign ? r.techSign.time : '')}</span></td>
+                <td><span style="color:#15803d;font-weight:700;">${p}P</span> / <span style="color:#b91c1c;font-weight:700;">${f}F</span></td>
+                <td>${stBadge}</td>
+                <td style="white-space:nowrap;">
+                  ${isEng && r.workflow === 'PENDING_ENG'
+                    ? `<button class="btn btn-primary btn-sm" onclick="openReviewModal('${r.id}')">Review & Verify</button>`
+                    : `<button class="btn btn-outline btn-sm" onclick="openReviewModal('${r.id}')">View</button>`}
+                  ${!isEng && r.workflow === 'REJECTED'
+                    ? ` <button class="btn btn-primary btn-sm" onclick="reopenRejected('${r.id}')">Fix & Resubmit</button>`
+                    : ''}
+                </td>
+              </tr>
+            `;
+          }).join('')}
+        </tbody>
+      </table>
+    `;
+  }
+
+  function renderApprovedSection() {
+    const wrap = document.getElementById('approvedTableWrap');
+    const q = (document.getElementById('approvedSearch')?.value || '').trim().toLowerCase();
+    const list = records.filter(r => r.workflow === 'APPROVED').filter(r => {
+      if (!q) return true;
+      const hay = `${r.assetId} ${r.equipment} ${r.pmDone} ${r.pmDue} ${r.recordDate} ${r.techSign?.name || ''} ${r.engSign?.name || ''}`.toLowerCase();
+      return hay.includes(q);
+    });
+
+    if (list.length === 0) {
+      wrap.innerHTML = `<div class="empty-state">No approved PM records found yet.</div>`;
+      return;
+    }
+
+    const isEng = currentUser.role === 'eng';
+    wrap.innerHTML = `
+      <table>
+        <thead>
+          <tr>
+            <th>Machine ID</th>
+            <th>Equipment / Template</th>
+            <th>Record Date</th>
+            <th>PM DONE</th>
+            <th>PM DUE</th>
+            <th>Technician</th>
+            <th>Approved By (Eng)</th>
+            <th>Result</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${list.map(r => {
+            const p = r.items.filter(i => i.status === 'Pass').length;
+            const f = r.items.filter(i => i.status === 'Fail').length;
+            return `
+              <tr>
+                <td><b>${escapeHtml(r.assetId || '-')}</b></td>
+                <td>${escapeHtml(r.equipment)}</td>
+                <td>${escapeHtml(r.recordDate)}</td>
+                <td><span class="badge badge-approved">${escapeHtml(r.pmDone)}</span></td>
+                <td><b>${escapeHtml(r.pmDue)}</b></td>
+                <td>${escapeHtml(r.techSign?.name || '-')}</td>
+                <td>${escapeHtml(r.engSign?.name || '-')}<br><span class="hint">${escapeHtml(r.engSign?.time || '')}</span></td>
+                <td><span style="color:#15803d;font-weight:700;">${p}P</span> / <span style="color:#b91c1c;font-weight:700;">${f}F</span></td>
+                <td style="white-space:nowrap;">
+                  <button class="btn btn-success btn-sm" onclick="exportRecordById('${r.id}')">Export 1:1 .xlsx</button>
+                  <button class="btn btn-outline btn-sm" onclick="openReviewModal('${r.id}')">View</button>
+                  ${isEng ? `<button class="btn btn-outline btn-sm" style="color:#b91c1c;" onclick="deleteRecord('${r.id}')">Del</button>` : ''}
+                </td>
+              </tr>
+            `;
+          }).join('')}
+        </tbody>
+      </table>
+    `;
   }
 
   function setStatus(idx, val) {
     state.items[idx].status = val;
     persist();
-    renderAll();
+    renderFillSection();
   }
 
   function setField(idx, field, val) {
@@ -617,45 +822,163 @@
     persist();
   }
 
-  function signOffTech() {
-    if (!state.techName.trim()) return alert('Please enter Technician Name / Employee No. before signing off.');
+  function submitToPending() {
+    if (!state.techName.trim()) return alert('Please enter Technician Name / Employee No. before submitting.');
     const incomplete = state.items.filter(i => !i.status).length;
     if (incomplete > 0) return alert(`There are still ${incomplete} unchecked items (Pass / Fail / N/A).`);
     const failNoNote = state.items.filter(i => i.status === 'Fail' && !i.remarks.trim()).length;
     if (failNoNote > 0) return alert('Please enter Remarks for all items marked as Fail.');
 
-    state.techSign = { id: 'TECHNICIAN', name: state.techName.trim(), time: new Date().toLocaleString() };
-    state.workflow = 'PENDING_ENG';
-    persist();
-    renderAll();
-  }
+    const snapshot = structuredClone(state);
+    snapshot.techSign = { id: 'TECHNICIAN', name: state.techName.trim(), time: new Date().toLocaleString() };
+    snapshot.workflow = 'PENDING_ENG';
+    snapshot.engSign = null;
 
-  function approveEng() {
-    if (!state.engName.trim()) return alert('Please enter Engineer Name before approving.');
-    state.engSign = { id: 'ENGINEER', name: state.engName.trim(), decision: 'APPROVED', time: new Date().toLocaleString() };
-    state.workflow = 'APPROVED';
-    persist();
-    renderAll();
-  }
-
-  function rejectEng() {
-    if (!state.engName.trim() || !state.engNotes.trim()) {
-      return alert('Please enter Engineer Name and Rejection Notes.');
+    if (snapshot.recordId) {
+      const idx = records.findIndex(r => r.id === snapshot.recordId);
+      snapshot.id = snapshot.recordId;
+      if (idx !== -1) records[idx] = snapshot;
+      else records.unshift(snapshot);
+    } else {
+      snapshot.id = 'PM-' + Date.now();
+      records.unshift(snapshot);
     }
-    state.engSign = { id: 'ENGINEER', name: state.engName.trim(), decision: 'REJECTED', time: new Date().toLocaleString() };
-    state.workflow = 'REJECTED';
+
+    // Reset current draft form cleanly
+    state = createInitialState(state.templateName);
+    persist();
+    alert('Submitted! This PM checklist is now in Section 2 (Pending Engineer).');
+    switchTab('pending');
+  }
+
+  function reopenRejected(id) {
+    const rec = records.find(r => r.id === id);
+    if (!rec) return;
+    state = structuredClone(rec);
+    state.recordId = rec.id;
+    persist();
+    switchTab('fill');
+  }
+
+  function openReviewModal(id) {
+    const rec = records.find(r => r.id === id);
+    if (!rec) return;
+    const isEng = currentUser.role === 'eng';
+    const canVerify = isEng && rec.workflow === 'PENDING_ENG';
+
+    document.getElementById('modalTitle').textContent = `${rec.assetId || 'Machine'} — ${rec.equipment} (${rec.pmDone})`;
+
+    const rowsHtml = rec.items.map((row, idx) => `
+      <tr>
+        <td>${idx + 1}</td>
+        <td>${escapeHtml(row.area)}</td>
+        <td>${escapeHtml(row.item)}</td>
+        <td>${escapeHtml(row.spec)}</td>
+        <td><b style="color:${row.status==='Pass'?'#15803d':row.status==='Fail'?'#b91c1c':'#64748b'};">${escapeHtml(row.status || '-')}</b></td>
+        <td>${escapeHtml(row.reading || '-')}</td>
+        <td>${escapeHtml(row.remarks || '-')}</td>
+      </tr>
+    `).join('');
+
+    document.getElementById('modalBody').innerHTML = `
+      <div class="summary-bar">
+        <span>Machine ID: ${escapeHtml(rec.assetId || '-')}</span>
+        <span>Record Date: ${escapeHtml(rec.recordDate)}</span>
+        <span>PM DONE: ${escapeHtml(rec.pmDone)}</span>
+        <span>PM DUE: ${escapeHtml(rec.pmDue)}</span>
+        <span>Technician: ${escapeHtml(rec.techSign?.name || '-')} (${escapeHtml(rec.techSign?.time || '')})</span>
+      </div>
+
+      <div class="table-wrap" style="margin-bottom:14px;">
+        <table>
+          <thead>
+            <tr>
+              <th>No</th><th>Module / Area</th><th>Inspection Item</th><th>Spec</th><th>Status</th><th>Reading</th><th>Remarks</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      </div>
+
+      ${rec.techNotes ? `<div class="hint" style="margin-bottom:10px;"><b>Technician Notes:</b> ${escapeHtml(rec.techNotes)}</div>` : ''}
+
+      ${canVerify ? `
+        <div class="sign-box">
+          <h4>Stage 2: Engineer Verification</h4>
+          <div class="row-2">
+            <div>
+              <label>Engineer Name / Employee No.</label>
+              <input id="modalEngName" placeholder="Enter your full name" value="${escapeHtml(rec.engName || '')}" />
+            </div>
+            <div>
+              <label>Engineer Notes (Required if Rejecting)</label>
+              <input id="modalEngNotes" placeholder="Approval remarks or reason for rejection" value="${escapeHtml(rec.engNotes || '')}" />
+            </div>
+          </div>
+          <div class="row-2" style="margin-top:12px;">
+            <button class="btn btn-success" onclick="verifyRecord('${rec.id}', 'APPROVED')">Approve & Move to Records</button>
+            <button class="btn btn-danger" onclick="verifyRecord('${rec.id}', 'REJECTED')">Reject Back to Technician</button>
+          </div>
+        </div>
+      ` : `
+        <div class="toolbar" style="margin-top:12px;">
+          <button class="btn btn-success" onclick="exportRecordById('${rec.id}')">Export 1:1 Original Excel (.xlsx)</button>
+          ${rec.engSign ? `<div class="stamp ${rec.engSign.decision==='REJECTED'?'stamp-reject':''}" style="margin:0;">${rec.engSign.decision} by <b>${escapeHtml(rec.engSign.name)}</b> (${rec.engSign.time}) ${rec.engNotes ? ' — ' + escapeHtml(rec.engNotes) : ''}</div>` : ''}
+        </div>
+      `}
+    `;
+
+    document.getElementById('reviewModal').style.display = 'flex';
+  }
+
+  function closeModal() {
+    document.getElementById('reviewModal').style.display = 'none';
+  }
+
+  function verifyRecord(id, decision) {
+    const rec = records.find(r => r.id === id);
+    if (!rec) return;
+    const engName = document.getElementById('modalEngName').value.trim();
+    const engNotes = document.getElementById('modalEngNotes').value.trim();
+    if (!engName) return alert('Please enter Engineer Name.');
+    if (decision === 'REJECTED' && !engNotes) return alert('Please enter rejection notes for the technician.');
+
+    rec.engName = engName;
+    rec.engNotes = engNotes;
+    rec.engSign = { id: 'ENGINEER', name: engName, decision, time: new Date().toLocaleString() };
+    rec.workflow = decision;
+    persist();
+    closeModal();
+    if (decision === 'APPROVED') {
+      alert('Approved! Record moved to Section 3 (Approved Records).');
+      switchTab('approved');
+    } else {
+      alert('Rejected and returned to Technician.');
+      renderAll();
+    }
+  }
+
+  function deleteRecord(id) {
+    if (currentUser.role !== 'eng') return;
+    if (!confirm('Delete this record from tracking history?')) return;
+    records = records.filter(r => r.id !== id);
     persist();
     renderAll();
   }
 
   function resetChecklist() {
-    if (!confirm('Reset all answers and sign-offs for the current form?')) return;
+    if (!confirm('Reset all answers for the current draft form?')) return;
     state = createInitialState(state.templateName);
     persist();
-    renderAll();
+    renderFillSection();
   }
 
-  // --- EXCELJS 1:1 TUNED PARSER FOR FORMAT A & FORMAT B ---
+  function exportRecordById(id) {
+    const rec = records.find(r => r.id === id);
+    if (rec) exportExactExcel(rec);
+  }
+
+  // --- EXCELJS 1:1 PARSER WITH FIXED SIGNATURE PLACEMENT ---
   function cellToText(cell) {
     if (!cell || cell.value === null || cell.value === undefined) return '';
     const v = cell.value;
@@ -761,7 +1084,7 @@
 
   function parseFactorySheet(ws, filename) {
     const meta = { assetId: '', cycle: detectCycleFromText(filename) };
-    const metaCells = {}; // { key: { r, c, mode: 'inline'|'adjacent', prefix: '...' } }
+    const metaCells = {};
     const tools = [];
     const items = [];
 
@@ -772,7 +1095,6 @@
     let headerRow = -1;
     const colMap = { area: 0, item: 0, spec: 0, status: 0, reading: 0, remarks: 0, isCheckmarkCol: false };
 
-    // 1. Scan metadata cells (both INLINE "LABEL : VALUE" and ADJACENT "LABEL :" | "VALUE")
     for (let r = 1; r <= maxR; r++) {
       const rowTexts = [];
       for (let c = 1; c <= maxC; c++) {
@@ -783,7 +1105,35 @@
         rowTexts.push(txt);
         const low = txt.toLowerCase();
 
-        // Helper to record inline or adjacent metadata cell
+        // 1. FIXED SIGNATURE PLACEMENT FOR FORMAT A (1 row ABOVE signature labels)
+        if (/tech\s*signature/.test(low) && r > 1) {
+          metaCells.techSign = { r: r - 1, c, mode: 'above' };
+        }
+        if (/engineer\s*signature/.test(low) && r > 1) {
+          metaCells.engSign = { r: r - 1, c, mode: 'above' };
+        }
+
+        // 2. FIXED SIGNATURE PLACEMENT FOR FORMAT B (PERFORMED BY / VERIFY BY)
+        if (!metaCells.techSign && /^performed\s*by/.test(low)) {
+          const colonIdx = txt.indexOf(':');
+          if (colonIdx !== -1 && txt.includes('___')) {
+            metaCells.techSign = { r, c, mode: 'inline', prefix: txt.slice(0, colonIdx + 1) + '  ' };
+          } else {
+            const nextPos = findNextCellOutsideMerge(ws, r, c);
+            if (nextPos) metaCells.techSign = { r: nextPos.r, c: nextPos.c, mode: 'adjacent' };
+          }
+        }
+        if (!metaCells.engSign && /^(verify|verified)\s*by/.test(low)) {
+          const colonIdx = txt.indexOf(':');
+          if (colonIdx !== -1 && txt.includes('___')) {
+            metaCells.engSign = { r, c, mode: 'inline', prefix: txt.slice(0, colonIdx + 1) + '  ' };
+          } else {
+            const nextPos = findNextCellOutsideMerge(ws, r, c);
+            if (nextPos) metaCells.engSign = { r: nextPos.r, c: nextPos.c, mode: 'adjacent' };
+          }
+        }
+
+        // 3. TOP METADATA CELLS (INLINE OR ADJACENT)
         const captureMeta = (key, regex) => {
           if (metaCells[key] || !regex.test(low)) return;
           const colonIdx = txt.indexOf(':');
@@ -791,7 +1141,6 @@
           const nextPos = findNextCellOutsideMerge(ws, r, c);
           const nextTxt = nextPos ? cellToText(ws.getCell(nextPos.r, nextPos.c)) : '';
 
-          // Format B uses inline values (or underscores in the same cell)
           if (colonIdx !== -1 && (afterColon.length > 0 || txt.includes('___'))) {
             metaCells[key] = { r, c, mode: 'inline', prefix: txt.slice(0, colonIdx + 1) + '  ' };
             if (key === 'assetId' && afterColon) meta.assetId = afterColon;
@@ -805,8 +1154,6 @@
         captureMeta('pmDone', /(date\s*\/\s*ww\s*pm\s*performed|date\s*pm\s*performed|pm\s*done)/);
         captureMeta('pmDue', /(next\s*due\s*pm\s*ww|next\s*due\s*date|pm\s*due)/);
         captureMeta('techTop', /(pm\s*performed\s*by)/);
-        captureMeta('techSign', /(^performed\s*by|tech\s*signature)/);
-        captureMeta('engSign', /(^verify\s*by|verified\s*by|checked\s*by|engineer\s*signature)/);
       }
 
       const joined = rowTexts.join(' ');
@@ -815,7 +1162,6 @@
         continue;
       }
 
-      // Detect checklist header row directly (Format A: Module / Items / Item Description, Format B: SERVICE DESCRIPTION)
       if (headerRow === -1) {
         const tmp = { area: 0, item: 0, spec: 0, status: 0, reading: 0, remarks: 0, isCheckmarkCol: false };
         for (let c = 1; c <= maxC; c++) {
@@ -838,7 +1184,6 @@
           inTools = false;
           headerRow = r;
           Object.assign(colMap, tmp);
-          // Fallback if no status col found
           if (!colMap.status) colMap.status = colMap.spec ? colMap.spec + 1 : colMap.item + 1;
           continue;
         }
@@ -854,7 +1199,6 @@
       }
     }
 
-    // 2. Extract ONLY real checklist items after headerRow
     if (headerRow > 0) {
       let lastArea = 'General';
       for (let r = headerRow + 1; r <= maxR; r++) {
@@ -863,15 +1207,11 @@
         const specText = colMap.spec ? cellToText(ws.getCell(r, colMap.spec)) : '';
         const rowWhole = (areaText + ' ' + itemText).toLowerCase();
 
-        // Stop cleanly at footer / feedback / signature sections
         if (/(4\.0\]|feedback\s*and\s*actions|performed\s*by\s*:|verify\s*by\s*:|this\s*preventive\s*maintenance)/i.test(rowWhole)) {
           break;
         }
-
-        // Skip sub-header row like "CLEAN" under "CHECK/"
         if (!itemText && !areaText) continue;
         if (!itemText || itemText.length < 2 || /^(items?|clean|change|remarks?)$/i.test(itemText)) {
-          // Handle single-column items like "Perform Half Yearly PM" placed in Area column
           if (areaText && /perform\s+.*pm/i.test(areaText)) {
             items.push({ rowNum: r, area: 'PM Task', item: areaText, spec: specText || '-' });
           }
@@ -879,7 +1219,6 @@
         }
 
         if (areaText) lastArea = areaText;
-
         items.push({
           rowNum: r,
           area: colMap.area ? lastArea : 'General',
@@ -892,18 +1231,18 @@
     return { sheetName: ws.name, meta, metaCells, colMap, tools, items };
   }
 
-  // EXPORT EXACT 1:1 ORIGINAL EXCEL (.XLSX)
-  async function exportExactExcel() {
-    const safeId = (state.assetId || state.equipment || 'PM').replace(/[^a-zA-Z0-9_-]/g, '_');
-    const safeWW = (state.pmDone || 'WW').replace(/[^a-zA-Z0-9_-]/g, '');
+  // EXPORT EXACT 1:1 ORIGINAL EXCEL (.XLSX) FOR ANY RECORD OR DRAFT
+  async function exportExactExcel(rec) {
+    const safeId = (rec.assetId || rec.equipment || 'PM').replace(/[^a-zA-Z0-9_-]/g, '_');
+    const safeWW = (rec.pmDone || 'WW').replace(/[^a-zA-Z0-9_-]/g, '');
     const outName = `PM_${safeId}_${safeWW}.xlsx`;
 
-    const origBuffer = state.hasOriginalXlsx ? await getOriginalFile(state.templateName) : null;
+    const origBuffer = rec.hasOriginalXlsx ? await getOriginalFile(rec.templateName) : null;
 
     if (origBuffer) {
       const wb = new ExcelJS.Workbook();
       await wb.xlsx.load(origBuffer);
-      const ws = wb.getWorksheet(state.sheetName) || wb.worksheets[0];
+      const ws = wb.getWorksheet(rec.sheetName) || wb.worksheets[0];
 
       const writeMeta = (metaObj, val) => {
         if (!metaObj || !val) return;
@@ -911,20 +1250,19 @@
         setSafeCell(ws, metaObj.r, metaObj.c, finalVal);
       };
 
-      const mc = state.metaCells || {};
-      writeMeta(mc.assetId, state.assetId);
-      writeMeta(mc.pmDone, `${state.pmDone} (${state.recordDate})`);
-      writeMeta(mc.pmDue, state.pmDue);
+      const mc = rec.metaCells || {};
+      writeMeta(mc.assetId, rec.assetId);
+      writeMeta(mc.pmDone, `${rec.pmDone} (${rec.recordDate})`);
+      writeMeta(mc.pmDue, rec.pmDue);
 
-      const techLabel = state.techSign ? state.techSign.name : (state.techName || '');
-      const engLabel = state.engSign ? `${state.engSign.name} (${state.engSign.decision})` : (state.engName || '');
+      const techLabel = rec.techSign ? rec.techSign.name : (rec.techName || '');
+      const engLabel = rec.engSign ? `${rec.engSign.name} (${rec.engSign.decision})` : (rec.engName || '');
       writeMeta(mc.techTop, techLabel);
       writeMeta(mc.techSign, techLabel);
       writeMeta(mc.engSign, engLabel);
 
-      // Inject Pass/Fail/N/A & Remarks into the EXACT original rows
-      const cm = state.colMap || {};
-      state.items.forEach(item => {
+      const cm = rec.colMap || {};
+      rec.items.forEach(item => {
         if (!item.rowNum) return;
         if (cm.status && item.status) {
           let excelStatus = item.status;
@@ -950,14 +1288,35 @@
     const wb = new ExcelJS.Workbook();
     const ws = wb.addWorksheet('PM_Report');
     ws.addRow(['PREVENTIVE MAINTENANCE (PM) DIGITAL REPORT']);
-    ws.addRow(['Equipment', state.equipment, 'Record Date', state.recordDate]);
-    ws.addRow(['Machine ID', state.assetId, 'PM DONE', state.pmDone]);
-    ws.addRow(['Status', state.workflow, 'PM DUE', state.pmDue]);
+    ws.addRow(['Equipment', rec.equipment, 'Record Date', rec.recordDate]);
+    ws.addRow(['Machine ID', rec.assetId, 'PM DONE', rec.pmDone]);
+    ws.addRow(['Status', rec.workflow, 'PM DUE', rec.pmDue]);
     ws.addRow([]);
     ws.addRow(['No', 'Module / Area', 'Inspection Item', 'Requirements / Spec', 'Status', 'Actual / Reading', 'Remarks']);
-    state.items.forEach((r, i) => ws.addRow([i + 1, r.area, r.item, r.spec, r.status, r.reading, r.remarks]));
+    rec.items.forEach((r, i) => ws.addRow([i + 1, r.area, r.item, r.spec, r.status, r.reading, r.remarks]));
     const outBuf = await wb.xlsx.writeBuffer();
     triggerDownload(outBuf, outName);
+  }
+
+  // EXPORT MASTER TRACKING LOG OF ALL APPROVED RECORDS
+  async function exportMasterTrackingLog() {
+    const approved = records.filter(r => r.workflow === 'APPROVED');
+    if (approved.length === 0) return alert('No approved records to export.');
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet('PM_Approved_Tracker');
+    ws.addRow(['Machine ID', 'Equipment / Template', 'Record Date', 'PM DONE (WW)', 'PM DUE (WW)', 'Pass', 'Fail', 'N/A', 'Technician', 'Tech Sign Time', 'Approved By (Eng)', 'Eng Approve Time', 'Engineer Notes']);
+    approved.forEach(r => {
+      const p = r.items.filter(i => i.status === 'Pass').length;
+      const f = r.items.filter(i => i.status === 'Fail').length;
+      const n = r.items.filter(i => i.status === 'N/A').length;
+      ws.addRow([
+        r.assetId || '-', r.equipment, r.recordDate, r.pmDone, r.pmDue, p, f, n,
+        r.techSign?.name || '-', r.techSign?.time || '-',
+        r.engSign?.name || '-', r.engSign?.time || '-', r.engNotes || ''
+      ]);
+    });
+    const outBuf = await wb.xlsx.writeBuffer();
+    triggerDownload(outBuf, `PM_Approved_Tracking_Log_${todayISO()}.xlsx`);
   }
 
   function triggerDownload(buffer, filename) {
