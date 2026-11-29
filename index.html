@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PM Digitalization Checklist</title>
-  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <title>PM Digitalization Checklist (1:1 Excel Engine)</title>
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
   <style>
     :root {
       --bg: #f1f5f9;
@@ -20,7 +20,6 @@
     * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); }
 
-    /* Login Overlay */
     #loginScreen {
       min-height: 100vh; display: flex; align-items: center; justify-content: center;
       padding: 20px; background: linear-gradient(135deg, #0f172a, #1e3a8a);
@@ -38,7 +37,6 @@
     }
     .quick-btns button:hover { background: #e2e8f0; }
 
-    /* App Layout */
     #appScreen { display: none; max-width: 1280px; margin: 0 auto; padding: 16px; }
     header {
       background: #0f172a; color: #fff; padding: 14px 18px; border-radius: 12px;
@@ -91,9 +89,27 @@
     .btn-sm { padding: 6px 10px; font-size: 12px; }
     .btn-block { width: 100%; margin-top: 8px; }
 
-    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; align-items: center; }
+    .pill-1to1 {
+      font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+      background: #dcfce7; color: #166534; border: 1px solid #86efac;
+    }
+    .pill-generic {
+      font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+      background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1;
+    }
 
-    /* Table */
+    .tools-box {
+      background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px;
+      padding: 10px 14px; margin-bottom: 12px; font-size: 13px; display: none;
+    }
+    .tools-box h4 { margin: 0 0 6px; font-size: 13px; color: #1e40af; }
+    .tools-list { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tool-chip {
+      background: #fff; border: 1px solid #93c5fd; color: #1e3a8a;
+      padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 500;
+    }
+
     .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
     th, td { border: 1px solid #e2e8f0; padding: 8px; text-align: left; vertical-align: top; }
@@ -158,7 +174,7 @@
     <header>
       <div>
         <h2>PM Digitalization Checklist</h2>
-        <div style="font-size:12px; color:#cbd5e1;">Multi-Template Excel Importer • Work Week Tracking • Dual Sign-Off</div>
+        <div style="font-size:12px; color:#cbd5e1;">Exact 1:1 Excel Template Engine • Work Week Tracking • Dual Sign-Off</div>
       </div>
       <div class="user-bar">
         <span id="userBadge" class="badge"></span>
@@ -171,30 +187,29 @@
       <!-- SIDEBAR -->
       <div class="sidebar no-print">
         <div class="card">
-          <h3>1. Upload Excel Templates</h3>
-          <input type="file" id="excelInput" accept=".xlsx,.xls,.csv" multiple style="display:none" onchange="handleExcelUpload(event)" />
-          <button class="btn btn-primary btn-block" onclick="document.getElementById('excelInput').click()">
-            + Upload Excel (.xlsx / .xls / .csv)
-          </button>
-          <button class="btn btn-outline btn-block btn-sm" onclick="downloadSampleExcel()">
-            Download Sample .xlsx
-          </button>
-          <div class="hint">You can select multiple Excel files at once. All sheets are scanned automatically and saved to the dropdown below.</div>
+          <h3>1. Machine Templates</h3>
+          <div id="engTemplateControls">
+            <input type="file" id="excelInput" accept=".xlsx" multiple style="display:none" onchange="handleExcelUpload(event)" />
+            <button class="btn btn-primary btn-block" onclick="document.getElementById('excelInput').click()">
+              + Upload Original Excel (.xlsx)
+            </button>
+            <div class="hint">Engineer only: Upload <b>.xlsx</b> templates. Original layout, borders, merged cells & formulas are preserved 1:1.</div>
+          </div>
 
           <label for="templateSelect">Select Machine Template</label>
           <select id="templateSelect" onchange="loadSelectedTemplate()"></select>
-          <button class="btn btn-outline btn-sm btn-block" onclick="deleteCurrentTemplate()" style="color:#b91c1c;">
+          <button id="btnDeleteTpl" class="btn btn-outline btn-sm btn-block" onclick="deleteCurrentTemplate()" style="color:#b91c1c;">
             Delete Selected Template
           </button>
         </div>
 
         <div class="card">
           <h3>2. PM Details & Work Week</h3>
-          <label>Equipment / Machine Name</label>
+          <label>Equipment / Template Name</label>
           <input id="metaEquipment" oninput="saveMeta()" />
 
-          <label>Asset / Machine ID</label>
-          <input id="metaAssetId" placeholder="e.g. KED-01 / ROV-05" oninput="saveMeta()" />
+          <label>Asset / Machine ID (Auto-Detected)</label>
+          <input id="metaAssetId" placeholder="e.g. DA#38 / ROV # 4 / STC # 2" oninput="saveMeta()" />
 
           <label>Record Date</label>
           <input id="metaDate" type="date" oninput="saveMeta()" />
@@ -207,18 +222,19 @@
             <div>
               <label>Cycle (+WW)</label>
               <select id="metaCycle" onchange="onPmDoneChange()">
-                <option value="10" selected>+10 WW</option>
+                <option value="2">+2 WW (2-Weekly)</option>
                 <option value="4">+4 WW (Monthly)</option>
-                <option value="13">+13 WW (Quarterly)</option>
-                <option value="26">+26 WW (Semi-Annual)</option>
-                <option value="52">+52 WW (Annual)</option>
+                <option value="10">+10 WW</option>
+                <option value="13" selected>+13 WW (Quarterly)</option>
+                <option value="26">+26 WW (Half-Yearly)</option>
+                <option value="52">+52 WW (Yearly)</option>
               </select>
             </div>
           </div>
 
           <label>PM DUE (WW)</label>
-          <input id="metaPmDue" placeholder="WW710" oninput="saveMeta()" />
-          <div class="hint">PM DONE & PM DUE (WW format) are automatically included in the exported Excel file.</div>
+          <input id="metaPmDue" placeholder="WW713" oninput="saveMeta()" />
+          <div class="hint">Injected directly into the original Excel cells upon export.</div>
         </div>
       </div>
 
@@ -226,10 +242,15 @@
       <div>
         <div class="card">
           <div class="toolbar no-print">
-            <button class="btn btn-success" onclick="exportToExcel()">Export Excel (.xlsx)</button>
+            <button class="btn btn-success" onclick="exportExactExcel()">Export 1:1 Excel (.xlsx)</button>
             <button class="btn btn-outline" onclick="window.print()">Print / Save PDF</button>
-            <button class="btn btn-outline" onclick="addManualRow()" id="btnAddRow">+ Add Item</button>
             <button class="btn btn-outline" onclick="resetChecklist()" style="color:#b91c1c;">Reset Form</button>
+            <span id="modePill" class="pill-generic">Built-in Template</span>
+          </div>
+
+          <div id="toolsBox" class="tools-box">
+            <h4>Tools & Equipment Required (Reference Only)</h4>
+            <div id="toolsList" class="tools-list"></div>
           </div>
 
           <div class="summary-bar" id="summaryBar"></div>
@@ -239,10 +260,9 @@
               <thead>
                 <tr>
                   <th style="width:40px;">No</th>
-                  <th>Area / Section</th>
+                  <th>Module / Area</th>
                   <th>Inspection Item</th>
-                  <th>Standard / Spec</th>
-                  <th>Method</th>
+                  <th>Requirements / Spec</th>
                   <th style="width:155px;">Status</th>
                   <th style="width:120px;">Actual / Reading</th>
                   <th style="width:160px;">Remarks</th>
@@ -256,8 +276,8 @@
           <div class="signoff-grid">
             <div class="sign-box">
               <h4>Stage 1: Technician Sign-Off</h4>
-              <label>Technician Name</label>
-              <input id="techName" placeholder="Enter full name" oninput="saveMeta()" />
+              <label>Technician Name / Employee No.</label>
+              <input id="techName" placeholder="e.g. 40411 / Full Name" oninput="saveMeta()" />
               <label>Technician Notes (Optional)</label>
               <input id="techNotes" placeholder="Additional notes if any" oninput="saveMeta()" />
               <button class="btn btn-primary btn-block no-print" id="btnTechSign" onclick="signOffTech()">
@@ -268,7 +288,7 @@
 
             <div class="sign-box">
               <h4>Stage 2: Engineer Verification</h4>
-              <label>Engineer Name</label>
+              <label>Engineer Name / Employee No.</label>
               <input id="engName" placeholder="Enter full name" oninput="saveMeta()" />
               <label>Engineer Notes</label>
               <input id="engNotes" placeholder="Approval notes or rejection reason" oninput="saveMeta()" />
@@ -290,23 +310,71 @@
     ENGINEER:   { pass: '4321', role: 'eng',  label: 'ENGINEER' }
   };
 
+  // IndexedDB for storing exact original .xlsx binaries
+  const DB_NAME = 'PM_Exact_Templates_DB_v7';
+  const STORE_NAME = 'xlsx_files';
+
+  function openDB() {
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = () => req.result.createObjectStore(STORE_NAME);
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function saveOriginalFile(name, arrayBuffer) {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      tx.objectStore(STORE_NAME).put(arrayBuffer, name);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+
+  async function getOriginalFile(name) {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readonly');
+      const req = tx.objectStore(STORE_NAME).get(name);
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function deleteOriginalFile(name) {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      tx.objectStore(STORE_NAME).delete(name);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+
   const DEFAULT_TEMPLATES = {
-    'KED Flux Cleaning AT-7000E': [
-      { area: 'Dosing System', item: 'Check chemical dosing pump pressure & leakage', spec: 'No leak, stable flow', method: 'Visual / Gauge' },
-      { area: 'Wash Tank', item: 'Verify wash tank heater temperature & concentration', spec: '55°C ± 2°C', method: 'HMI Display' },
-      { area: 'Conveyor', item: 'Inspect mesh belt tension & guide rail alignment', spec: 'Smooth running, no jam', method: 'Visual / Manual' },
-      { area: 'Safety', item: 'Test E-Stop button & interlock door sensor', spec: 'Machine stops immediately', method: 'Functional Test' }
-    ],
-    'SMT Reflow Oven': [
-      { area: 'Heating Zones', item: 'Verify all zone thermocouple readings vs setpoint', spec: 'Within ±2°C', method: 'Controller / Profiler' },
-      { area: 'Flux Management', item: 'Clean flux condenser trap & exhaust filter', spec: 'Clean, no blockage', method: 'Visual / Cleaning' },
-      { area: 'Conveyor Rail', item: 'Lubricate conveyor chain & check width parallelism', spec: '±0.2 mm', method: 'Vernier / Oil' }
-    ]
+    'KED Flux Cleaning AT-7000E (Demo)': {
+      hasOriginalXlsx: false,
+      assetId: 'KED-01',
+      cycle: 13,
+      tools: ['Spanner Set (mm)', 'Screw Driver', 'Allen Key', 'Lint Free Cloth', 'IPA', 'Vacuum Cleaner'],
+      sheetName: 'PM_Report',
+      metaCells: {},
+      colMap: {},
+      items: [
+        { rowNum: 0, area: 'Body', item: 'Check / Clean Machine Body', spec: 'No contamination or damage' },
+        { rowNum: 0, area: 'Transport', item: 'Check / Clean Transportation Mechanism', spec: 'Mesh tension & chain lubricated' },
+        { rowNum: 0, area: 'Air Filter', item: 'Check / Clean Air Filter on Chemical & Air Knife Portion', spec: 'Replace quarterly' },
+        { rowNum: 0, area: 'Pump', item: 'Check All Pump and Pressure', spec: '0.5 MPa ± 0.1' },
+        { rowNum: 0, area: 'Sensor', item: 'Check Liquid Level Sensor', spec: 'Working well' }
+      ]
+    }
   };
 
   let currentUser = null;
-  let templates = JSON.parse(localStorage.getItem('pm_templates_v4') || 'null') || structuredClone(DEFAULT_TEMPLATES);
-  let state = JSON.parse(localStorage.getItem('pm_state_v4') || 'null') || createInitialState('KED Flux Cleaning AT-7000E');
+  let templates = JSON.parse(localStorage.getItem('pm_templates_v7') || 'null') || structuredClone(DEFAULT_TEMPLATES);
+  let state = JSON.parse(localStorage.getItem('pm_state_v7') || 'null') || createInitialState(Object.keys(templates)[0]);
 
   function todayISO() {
     return new Date().toISOString().split('T')[0];
@@ -325,18 +393,23 @@
   }
 
   function createInitialState(tplName) {
-    const items = (templates[tplName] || []).map(r => ({
-      ...r, status: '', reading: '', remarks: ''
-    }));
+    const tpl = templates[tplName] || { hasOriginalXlsx: false, assetId: '', cycle: 13, tools: [], items: [], metaCells: {}, colMap: {} };
+    const cycle = tpl.cycle || 13;
+    const pmDone = 'WW700';
     return {
       templateName: tplName,
+      hasOriginalXlsx: !!tpl.hasOriginalXlsx,
+      sheetName: tpl.sheetName || '',
+      metaCells: tpl.metaCells || {},
+      colMap: tpl.colMap || {},
       equipment: tplName,
-      assetId: '',
+      assetId: tpl.assetId || '',
+      tools: tpl.tools || [],
       recordDate: todayISO(),
-      pmDone: 'WW700',
-      cycle: 10,
-      pmDue: 'WW710',
-      items,
+      pmDone,
+      cycle,
+      pmDue: calcDueWW(pmDone, cycle) || 'WW713',
+      items: (tpl.items || []).map(r => ({ ...r, status: '', reading: '', remarks: '' })),
       techName: '',
       techNotes: '',
       techSign: null,
@@ -348,8 +421,8 @@
   }
 
   function persist() {
-    localStorage.setItem('pm_templates_v4', JSON.stringify(templates));
-    localStorage.setItem('pm_state_v4', JSON.stringify(state));
+    localStorage.setItem('pm_templates_v7', JSON.stringify(templates));
+    localStorage.setItem('pm_state_v7', JSON.stringify(state));
   }
 
   function quickFill(u, p) {
@@ -380,7 +453,7 @@
 
   function onPmDoneChange() {
     state.pmDone = document.getElementById('metaPmDone').value.trim().toUpperCase();
-    state.cycle = parseInt(document.getElementById('metaCycle').value, 10) || 10;
+    state.cycle = parseInt(document.getElementById('metaCycle').value, 10) || 13;
     const autoDue = calcDueWW(state.pmDone, state.cycle);
     if (autoDue) {
       state.pmDue = autoDue;
@@ -416,21 +489,36 @@
     renderAll();
   }
 
-  function deleteCurrentTemplate() {
+  async function deleteCurrentTemplate() {
+    if (currentUser.role !== 'eng') return;
     const name = document.getElementById('templateSelect').value;
     const keys = Object.keys(templates);
-    if (keys.length <= 1) return alert('At least one template must remain in the library.');
-    if (!confirm(`Delete template "${name}" from the list?`)) return;
+    if (keys.length <= 1) return alert('At least one template must remain.');
+    if (!confirm(`Delete template "${name}"?`)) return;
     delete templates[name];
+    await deleteOriginalFile(name);
     state = createInitialState(Object.keys(templates)[0]);
     persist();
     renderAll();
   }
 
   function renderAll() {
+    const isEng = currentUser.role === 'eng';
     const uBadge = document.getElementById('userBadge');
     uBadge.textContent = currentUser.label;
-    uBadge.className = 'badge ' + (currentUser.role === 'tech' ? 'badge-tech' : 'badge-eng');
+    uBadge.className = 'badge ' + (isEng ? 'badge-eng' : 'badge-tech');
+
+    document.getElementById('engTemplateControls').style.display = isEng ? 'block' : 'none';
+    document.getElementById('btnDeleteTpl').style.display = isEng ? 'block' : 'none';
+
+    const pill = document.getElementById('modePill');
+    if (state.hasOriginalXlsx) {
+      pill.textContent = '1:1 Original .xlsx Active';
+      pill.className = 'pill-1to1';
+    } else {
+      pill.textContent = 'Built-in Template';
+      pill.className = 'pill-generic';
+    }
 
     const wBadge = document.getElementById('workflowBadge');
     const wMap = {
@@ -448,17 +536,24 @@
     document.getElementById('metaAssetId').value = state.assetId || '';
     document.getElementById('metaDate').value = state.recordDate || todayISO();
     document.getElementById('metaPmDone').value = state.pmDone || 'WW700';
-    document.getElementById('metaCycle').value = state.cycle || 10;
-    document.getElementById('metaPmDue').value = state.pmDue || 'WW710';
+    document.getElementById('metaCycle').value = state.cycle || 13;
+    document.getElementById('metaPmDue').value = state.pmDue || 'WW713';
     document.getElementById('techName').value = state.techName || '';
     document.getElementById('techNotes').value = state.techNotes || '';
     document.getElementById('engName').value = state.engName || '';
     document.getElementById('engNotes').value = state.engNotes || '';
 
-    const canEditChecklist = currentUser.role === 'tech' && (state.workflow === 'IN_PROGRESS' || state.workflow === 'REJECTED');
-    const canEngAct = currentUser.role === 'eng' && state.workflow === 'PENDING_ENG';
+    const toolsBox = document.getElementById('toolsBox');
+    if (state.tools && state.tools.length > 0) {
+      toolsBox.style.display = 'block';
+      document.getElementById('toolsList').innerHTML = state.tools.map(t => `<span class="tool-chip">${escapeHtml(t)}</span>`).join('');
+    } else {
+      toolsBox.style.display = 'none';
+    }
 
-    document.getElementById('btnAddRow').disabled = !canEditChecklist;
+    const canEditChecklist = currentUser.role === 'tech' && (state.workflow === 'IN_PROGRESS' || state.workflow === 'REJECTED');
+    const canEngAct = isEng && state.workflow === 'PENDING_ENG';
+
     document.getElementById('btnTechSign').disabled = !canEditChecklist;
     document.getElementById('techName').disabled = !canEditChecklist;
     document.getElementById('techNotes').disabled = !canEditChecklist;
@@ -474,12 +569,12 @@
     const na = state.items.filter(i => i.status === 'N/A').length;
     const done = pass + fail + na;
     document.getElementById('summaryBar').innerHTML = `
-      <span>Total: ${total}</span>
+      <span>Total Items: ${total}</span>
       <span style="color:#15803d;">Pass: ${pass}</span>
       <span style="color:#b91c1c;">Fail: ${fail}</span>
       <span style="color:#64748b;">N/A: ${na}</span>
       <span>Progress: ${done}/${total}</span>
-      <span>PM DONE: ${escapeHtml(state.pmDone)} | PM DUE: ${escapeHtml(state.pmDue)}</span>
+      <span>Machine ID: ${escapeHtml(state.assetId || '-')} | PM DONE: ${escapeHtml(state.pmDone)} | PM DUE: ${escapeHtml(state.pmDue)}</span>
     `;
 
     const tbody = document.getElementById('checklistBody');
@@ -489,7 +584,6 @@
         <td>${escapeHtml(row.area)}</td>
         <td>${escapeHtml(row.item)}</td>
         <td>${escapeHtml(row.spec)}</td>
-        <td>${escapeHtml(row.method)}</td>
         <td>
           <div class="status-group">
             ${['Pass','Fail','N/A'].map(st => `
@@ -523,18 +617,8 @@
     persist();
   }
 
-  function addManualRow() {
-    const item = prompt('Enter Inspection Item description:');
-    if (!item) return;
-    const area = prompt('Area / Section (optional):') || 'General';
-    const spec = prompt('Standard / Spec (optional):') || 'Normal / OK';
-    state.items.push({ area, item, spec, method: 'Visual', status: '', reading: '', remarks: '' });
-    persist();
-    renderAll();
-  }
-
   function signOffTech() {
-    if (!state.techName.trim()) return alert('Please enter Technician Name before signing off.');
+    if (!state.techName.trim()) return alert('Please enter Technician Name / Employee No. before signing off.');
     const incomplete = state.items.filter(i => !i.status).length;
     if (incomplete > 0) return alert(`There are still ${incomplete} unchecked items (Pass / Fail / N/A).`);
     const failNoNote = state.items.filter(i => i.status === 'Fail' && !i.remarks.trim()).length;
@@ -571,8 +655,55 @@
     renderAll();
   }
 
-  // UPGRADED MULTI-SHEET, SPACER-SAFE EXCEL UPLOADER
+  // --- EXCELJS 1:1 TUNED PARSER FOR FORMAT A & FORMAT B ---
+  function cellToText(cell) {
+    if (!cell || cell.value === null || cell.value === undefined) return '';
+    const v = cell.value;
+    if (typeof v === 'string') return v.trim();
+    if (typeof v === 'number' || typeof v === 'boolean') return String(v).trim();
+    if (v instanceof Date) return v.toISOString().split('T')[0];
+    if (typeof v === 'object') {
+      if (v.richText) return v.richText.map(t => t.text || '').join('').trim();
+      if (v.text) return String(v.text).trim();
+      if (v.result !== undefined && v.result !== null) return String(v.result).trim();
+    }
+    return '';
+  }
+
+  function findNextCellOutsideMerge(ws, r, c) {
+    const baseMaster = ws.getCell(r, c).master.address;
+    for (let col = c + 1; col <= Math.min(c + 8, ws.columnCount + 2); col++) {
+      const cand = ws.getCell(r, col);
+      if (cand.master.address !== baseMaster) return { r, c: col };
+    }
+    return null;
+  }
+
+  function setSafeCell(ws, r, c, value) {
+    if (!r || !c || value === undefined || value === null) return;
+    const cell = ws.getCell(r, c);
+    const target = cell.isMerged ? cell.master : cell;
+    if (target.value && typeof target.value === 'object' && target.value.formula) return;
+    target.value = value;
+  }
+
+  function extractMachineIdFromFilename(name) {
+    const m = name.match(/([A-Z0-9]+-[A-Z0-9]+)/i);
+    return m ? m[1] : (name.split(/\s+/)[0] || name);
+  }
+
+  function detectCycleFromText(text) {
+    const t = String(text || '').toUpperCase();
+    if (t.includes('2 WEEK')) return 2;
+    if (t.includes('MONTHLY')) return 4;
+    if (t.includes('QUARTER')) return 13;
+    if (t.includes('HALF') || t.includes('SEMI')) return 26;
+    if (t.includes('YEARLY') || t.includes('ANNUAL')) return 52;
+    return 13;
+  }
+
   async function handleExcelUpload(event) {
+    if (currentUser.role !== 'eng') return;
     const files = Array.from(event.target.files || []);
     if (!files.length) return;
 
@@ -580,220 +711,263 @@
     let lastTplName = null;
 
     for (const file of files) {
+      if (!file.name.toLowerCase().endsWith('.xlsx')) continue;
       try {
-        const buf = await file.arrayBuffer();
-        const wb = XLSX.read(buf, { type: 'array' });
+        const buffer = await file.arrayBuffer();
+        const wb = new ExcelJS.Workbook();
+        await wb.xlsx.load(buffer);
 
-        // Scan ALL sheets and pick the sheet with the most checklist items
-        let bestParsed = { meta: {}, items: [] };
+        const cleanName = file.name.replace(/\.xlsx$/i, '');
+        let best = null;
 
-        for (const sheetName of wb.SheetNames) {
-          const ws = wb.Sheets[sheetName];
-          if (!ws || !ws['!ref']) continue;
-
-          // Unpack merged cells so section names propagate down
-          if (ws['!merges']) {
-            ws['!merges'].forEach(m => {
-              const topLeft = ws[XLSX.utils.encode_cell(m.s)];
-              if (!topLeft) return;
-              for (let r = m.s.r; r <= m.e.r; r++) {
-                for (let c = m.s.c; c <= m.e.c; c++) {
-                  const addr = XLSX.utils.encode_cell({ r, c });
-                  if (!ws[addr]) ws[addr] = { t: topLeft.t, v: topLeft.v };
-                }
-              }
-            });
+        wb.eachSheet(ws => {
+          const parsed = parseFactorySheet(ws, cleanName);
+          if (!best || parsed.items.length > best.items.length) {
+            best = parsed;
           }
+        });
 
-          const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
-          const parsed = parseFlexibleSheet(rows);
-          if (parsed.items.length > bestParsed.items.length) {
-            bestParsed = parsed;
-          }
-        }
-
-        if (bestParsed.items.length > 0) {
-          const cleanName = file.name.replace(/\.(xlsx|xls|csv)$/i, '');
-          templates[cleanName] = bestParsed.items.map(i => ({
-            area: i.area, item: i.item, spec: i.spec, method: i.method
-          }));
+        if (best && best.items.length > 0) {
+          await saveOriginalFile(cleanName, buffer);
+          templates[cleanName] = {
+            hasOriginalXlsx: true,
+            sheetName: best.sheetName,
+            assetId: best.meta.assetId || extractMachineIdFromFilename(cleanName),
+            cycle: best.meta.cycle || detectCycleFromText(cleanName),
+            tools: best.tools,
+            metaCells: best.metaCells,
+            colMap: best.colMap,
+            items: best.items
+          };
           lastTplName = cleanName;
           importedCount++;
-
-          if (files.length === 1) {
-            state = createInitialState(cleanName);
-            state.items = bestParsed.items;
-            if (bestParsed.meta.pmDone) state.pmDone = bestParsed.meta.pmDone;
-            if (bestParsed.meta.pmDue) state.pmDue = bestParsed.meta.pmDue;
-            if (bestParsed.meta.assetId) state.assetId = bestParsed.meta.assetId;
-          }
         }
-      } catch (e) {
-        console.error('Error reading', file.name, e);
+      } catch (err) {
+        console.error('ExcelJS load error:', file.name, err);
       }
     }
 
     event.target.value = '';
     if (importedCount === 0) {
-      alert('No readable text rows were found in the uploaded Excel file(s). Please check if the file is empty or password-protected.');
+      alert('No checklist items were detected in the uploaded .xlsx file(s).');
       return;
     }
 
-    if (files.length > 1 && lastTplName) {
-      state = createInitialState(lastTplName);
-    }
+    state = createInitialState(lastTplName);
     persist();
     renderAll();
-    alert(`Successfully imported ${importedCount} Excel template(s)!`);
+    alert(`Successfully imported ${importedCount} original 1:1 .xlsx template(s)!`);
   }
 
-  function parseFlexibleSheet(rows) {
-    const meta = {};
-    for (let r = 0; r < Math.min(rows.length, 20); r++) {
-      const line = rows[r].map(c => String(c || '').trim());
-      for (let c = 0; c < line.length; c++) {
-        const low = line[c].toLowerCase();
-        if (low.includes('pm done') && line[c+1]) meta.pmDone = line[c+1];
-        if (low.includes('pm due') && line[c+1]) meta.pmDue = line[c+1];
-        if ((low.includes('asset') || low.includes('machine id')) && line[c+1]) meta.assetId = line[c+1];
-      }
-    }
-
-    // Search first 40 rows for a recognizable header row
-    let headerIdx = -1;
-    let map = { area: -1, item: -1, spec: -1, method: -1, status: -1, reading: -1, remarks: -1 };
-
-    for (let r = 0; r < Math.min(rows.length, 40); r++) {
-      const cols = rows[r].map(c => String(c || '').trim().toLowerCase());
-      let score = 0;
-      const tmp = { area: -1, item: -1, spec: -1, method: -1, status: -1, reading: -1, remarks: -1 };
-
-      cols.forEach((h, idx) => {
-        if (!h) return;
-        if (tmp.area === -1 && /(area|section|station|module|system|category|assembly|sub-assembly)/.test(h)) { tmp.area = idx; score++; }
-        else if (tmp.item === -1 && /(item|check|task|desc|activity|inspection|point|work|maintenance|procedure|step|detail|part)/.test(h)) { tmp.item = idx; score += 2; }
-        else if (tmp.spec === -1 && /(spec|standard|criteria|limit|target|requirement|tolerance|parameter)/.test(h)) { tmp.spec = idx; score++; }
-        else if (tmp.method === -1 && /(method|tool|how|verification|instrument|freq)/.test(h)) { tmp.method = idx; score++; }
-        else if (tmp.status === -1 && /(status|result|pass|ok|judgement|judgment|condition)/.test(h)) { tmp.status = idx; score++; }
-        else if (tmp.reading === -1 && /(actual|reading|value|measure|data)/.test(h)) { tmp.reading = idx; score++; }
-        else if (tmp.remarks === -1 && /(remark|note|comment|action)/.test(h)) { tmp.remarks = idx; score++; }
-      });
-
-      if (score >= 2 && tmp.item !== -1) {
-        headerIdx = r;
-        map = tmp;
-        break;
-      }
-    }
-
+  function parseFactorySheet(ws, filename) {
+    const meta = { assetId: '', cycle: detectCycleFromText(filename) };
+    const metaCells = {}; // { key: { r, c, mode: 'inline'|'adjacent', prefix: '...' } }
+    const tools = [];
     const items = [];
-    if (headerIdx !== -1) {
+
+    const maxR = ws.rowCount;
+    const maxC = Math.max(ws.columnCount, 15);
+
+    let inTools = false;
+    let headerRow = -1;
+    const colMap = { area: 0, item: 0, spec: 0, status: 0, reading: 0, remarks: 0, isCheckmarkCol: false };
+
+    // 1. Scan metadata cells (both INLINE "LABEL : VALUE" and ADJACENT "LABEL :" | "VALUE")
+    for (let r = 1; r <= maxR; r++) {
+      const rowTexts = [];
+      for (let c = 1; c <= maxC; c++) {
+        const cell = ws.getCell(r, c);
+        if (cell.isMerged && cell.master.address !== cell.address) continue;
+        const txt = cellToText(cell);
+        if (!txt) continue;
+        rowTexts.push(txt);
+        const low = txt.toLowerCase();
+
+        // Helper to record inline or adjacent metadata cell
+        const captureMeta = (key, regex) => {
+          if (metaCells[key] || !regex.test(low)) return;
+          const colonIdx = txt.indexOf(':');
+          const afterColon = colonIdx !== -1 ? txt.slice(colonIdx + 1).replace(/_+/g, '').trim() : '';
+          const nextPos = findNextCellOutsideMerge(ws, r, c);
+          const nextTxt = nextPos ? cellToText(ws.getCell(nextPos.r, nextPos.c)) : '';
+
+          // Format B uses inline values (or underscores in the same cell)
+          if (colonIdx !== -1 && (afterColon.length > 0 || txt.includes('___'))) {
+            metaCells[key] = { r, c, mode: 'inline', prefix: txt.slice(0, colonIdx + 1) + '  ' };
+            if (key === 'assetId' && afterColon) meta.assetId = afterColon;
+          } else if (nextPos) {
+            metaCells[key] = { r: nextPos.r, c: nextPos.c, mode: 'adjacent' };
+            if (key === 'assetId' && nextTxt) meta.assetId = nextTxt;
+          }
+        };
+
+        captureMeta('assetId', /(machine\s*no|machine\s*id|asset\s*id|equipment\s*id)/);
+        captureMeta('pmDone', /(date\s*\/\s*ww\s*pm\s*performed|date\s*pm\s*performed|pm\s*done)/);
+        captureMeta('pmDue', /(next\s*due\s*pm\s*ww|next\s*due\s*date|pm\s*due)/);
+        captureMeta('techTop', /(pm\s*performed\s*by)/);
+        captureMeta('techSign', /(^performed\s*by|tech\s*signature)/);
+        captureMeta('engSign', /(^verify\s*by|verified\s*by|checked\s*by|engineer\s*signature)/);
+      }
+
+      const joined = rowTexts.join(' ');
+      if (/tools\s*(&|and)?\s*(equipments?|accessories)\s*require/i.test(joined)) {
+        inTools = true;
+        continue;
+      }
+
+      // Detect checklist header row directly (Format A: Module / Items / Item Description, Format B: SERVICE DESCRIPTION)
+      if (headerRow === -1) {
+        const tmp = { area: 0, item: 0, spec: 0, status: 0, reading: 0, remarks: 0, isCheckmarkCol: false };
+        for (let c = 1; c <= maxC; c++) {
+          const cell = ws.getCell(r, c);
+          if (cell.isMerged && cell.master.address !== cell.address) continue;
+          const h = cellToText(cell).toLowerCase();
+          if (!h) continue;
+
+          if (!tmp.area && /^(module|area|section|station|system|category)$/.test(h)) tmp.area = c;
+          else if (!tmp.item && /^(items?|item\s*description|service\s*description|inspection\s*items?|check\s*items?|description|task)$/.test(h)) tmp.item = c;
+          else if (!tmp.spec && /(requirements?\s*\/\s*spec|method\s*\/\s*requirement|standard|spec|criteria)/.test(h)) tmp.spec = c;
+          else if (!tmp.status && /(check\s*\/|result|status|action|ok\s*\/\s*ng)/.test(h)) {
+            tmp.status = c;
+            if (/check\s*\//.test(h)) tmp.isCheckmarkCol = true;
+          }
+          else if (!tmp.remarks && /(remarks?|notes?|comments?)/.test(h)) tmp.remarks = c;
+        }
+
+        if (tmp.item > 0 && (tmp.spec > 0 || tmp.status > 0 || tmp.remarks > 0 || tmp.area > 0)) {
+          inTools = false;
+          headerRow = r;
+          Object.assign(colMap, tmp);
+          // Fallback if no status col found
+          if (!colMap.status) colMap.status = colMap.spec ? colMap.spec + 1 : colMap.item + 1;
+          continue;
+        }
+      }
+
+      if (inTools && rowTexts.length > 0 && !/(3\.0\]|service\s*descriptions?)/i.test(joined)) {
+        rowTexts.forEach(val => {
+          const cleaned = val.replace(/^\d+(\.\d+)?\s*[\]\.\)]?\s*/, '').trim();
+          if (cleaned.length > 1 && !/^\d+(\.\d+)?$/.test(cleaned) && !tools.includes(cleaned)) {
+            tools.push(cleaned);
+          }
+        });
+      }
+    }
+
+    // 2. Extract ONLY real checklist items after headerRow
+    if (headerRow > 0) {
       let lastArea = 'General';
-      for (let r = headerIdx + 1; r < rows.length; r++) {
-        const row = rows[r].map(c => String(c || '').trim());
-        const joined = row.join(' ').trim().toLowerCase();
+      for (let r = headerRow + 1; r <= maxR; r++) {
+        const itemText = cellToText(ws.getCell(r, colMap.item));
+        const areaText = colMap.area ? cellToText(ws.getCell(r, colMap.area)) : '';
+        const specText = colMap.spec ? cellToText(ws.getCell(r, colMap.spec)) : '';
+        const rowWhole = (areaText + ' ' + itemText).toLowerCase();
 
-        // Skip blank spacer rows instead of stopping!
-        if (!joined) continue;
-        if (joined.includes('digital sign-off audit trail')) break;
+        // Stop cleanly at footer / feedback / signature sections
+        if (/(4\.0\]|feedback\s*and\s*actions|performed\s*by\s*:|verify\s*by\s*:|this\s*preventive\s*maintenance)/i.test(rowWhole)) {
+          break;
+        }
 
-        const itemText = row[map.item] || '';
-        if (!itemText || itemText.length < 2) continue;
+        // Skip sub-header row like "CLEAN" under "CHECK/"
+        if (!itemText && !areaText) continue;
+        if (!itemText || itemText.length < 2 || /^(items?|clean|change|remarks?)$/i.test(itemText)) {
+          // Handle single-column items like "Perform Half Yearly PM" placed in Area column
+          if (areaText && /perform\s+.*pm/i.test(areaText)) {
+            items.push({ rowNum: r, area: 'PM Task', item: areaText, spec: specText || '-' });
+          }
+          continue;
+        }
 
-        if (map.area !== -1 && row[map.area]) lastArea = row[map.area];
-        const rawStatus = map.status !== -1 ? row[map.status] : '';
-        const normStatus = /pass|ok/i.test(rawStatus) ? 'Pass' : /fail|ng/i.test(rawStatus) ? 'Fail' : /n\/a|na/i.test(rawStatus) ? 'N/A' : '';
+        if (areaText) lastArea = areaText;
 
         items.push({
-          area: map.area !== -1 ? lastArea : 'General',
-          item: itemText,
-          spec: map.spec !== -1 ? (row[map.spec] || '-') : '-',
-          method: map.method !== -1 ? (row[map.method] || 'Visual') : 'Visual',
-          status: normStatus,
-          reading: map.reading !== -1 ? (row[map.reading] || '') : '',
-          remarks: map.remarks !== -1 ? (row[map.remarks] || '') : ''
+          rowNum: r,
+          area: colMap.area ? lastArea : 'General',
+          item: itemText.replace(/^-\s*/, ''),
+          spec: specText || '-'
         });
       }
     }
 
-    // Universal fallback: if header detection returned 0 items, extract all meaningful text rows
-    if (items.length === 0) {
-      for (let r = 0; r < rows.length; r++) {
-        const vals = rows[r].map(c => String(c || '').trim()).filter(v => v.length > 0);
-        if (vals.length === 0) continue;
-        // Skip pure numeric rows
-        const textVals = vals.filter(v => isNaN(Number(v)));
-        if (textVals.length === 0) continue;
-
-        items.push({
-          area: textVals.length >= 3 ? textVals[0] : 'General',
-          item: textVals.length >= 3 ? textVals[1] : textVals[0],
-          spec: textVals.length >= 3 ? textVals[2] : (textVals[1] || '-'),
-          method: textVals[3] || 'Visual',
-          status: '', reading: '', remarks: ''
-        });
-      }
-    }
-
-    return { meta, items };
+    return { sheetName: ws.name, meta, metaCells, colMap, tools, items };
   }
 
-  function exportToExcel() {
-    const aoa = [
-      ['PREVENTIVE MAINTENANCE (PM) DIGITAL REPORT'],
-      ['Equipment / Template', state.equipment, 'Record Date', state.recordDate],
-      ['Asset / Machine ID', state.assetId || '-', 'PM DONE', state.pmDone],
-      ['Workflow Status', state.workflow, 'PM DUE', state.pmDue],
-      [],
-      ['No', 'Area / Section', 'Inspection Item', 'Standard / Spec', 'Method', 'Status', 'Actual / Reading', 'Technician Remarks']
-    ];
-
-    state.items.forEach((row, i) => {
-      aoa.push([i + 1, row.area, row.item, row.spec, row.method, row.status || 'Pending', row.reading, row.remarks]);
-    });
-
-    aoa.push([]);
-    aoa.push(['DIGITAL SIGN-OFF AUDIT TRAIL']);
-    aoa.push(['Stage', 'User ID', 'Name', 'Decision', 'Timestamp', 'Notes']);
-    aoa.push([
-      'Technician Sign-Off',
-      state.techSign ? state.techSign.id : '-',
-      state.techSign ? state.techSign.name : (state.techName || '-'),
-      state.techSign ? 'SIGNED' : 'PENDING',
-      state.techSign ? state.techSign.time : '-',
-      state.techNotes || '-'
-    ]);
-    aoa.push([
-      'Engineer Verification',
-      state.engSign ? state.engSign.id : '-',
-      state.engSign ? state.engSign.name : (state.engName || '-'),
-      state.engSign ? state.engSign.decision : 'PENDING',
-      state.engSign ? state.engSign.time : '-',
-      state.engNotes || '-'
-    ]);
-
-    const ws = XLSX.utils.aoa_to_sheet(aoa);
-    ws['!cols'] = [{ wch: 6 }, { wch: 20 }, { wch: 42 }, { wch: 24 }, { wch: 16 }, { wch: 12 }, { wch: 18 }, { wch: 28 }];
-
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'PM_Report');
-
+  // EXPORT EXACT 1:1 ORIGINAL EXCEL (.XLSX)
+  async function exportExactExcel() {
     const safeId = (state.assetId || state.equipment || 'PM').replace(/[^a-zA-Z0-9_-]/g, '_');
     const safeWW = (state.pmDone || 'WW').replace(/[^a-zA-Z0-9_-]/g, '');
-    XLSX.writeFile(wb, `PM_${safeId}_${safeWW}.xlsx`);
+    const outName = `PM_${safeId}_${safeWW}.xlsx`;
+
+    const origBuffer = state.hasOriginalXlsx ? await getOriginalFile(state.templateName) : null;
+
+    if (origBuffer) {
+      const wb = new ExcelJS.Workbook();
+      await wb.xlsx.load(origBuffer);
+      const ws = wb.getWorksheet(state.sheetName) || wb.worksheets[0];
+
+      const writeMeta = (metaObj, val) => {
+        if (!metaObj || !val) return;
+        const finalVal = metaObj.mode === 'inline' ? (metaObj.prefix + val) : val;
+        setSafeCell(ws, metaObj.r, metaObj.c, finalVal);
+      };
+
+      const mc = state.metaCells || {};
+      writeMeta(mc.assetId, state.assetId);
+      writeMeta(mc.pmDone, `${state.pmDone} (${state.recordDate})`);
+      writeMeta(mc.pmDue, state.pmDue);
+
+      const techLabel = state.techSign ? state.techSign.name : (state.techName || '');
+      const engLabel = state.engSign ? `${state.engSign.name} (${state.engSign.decision})` : (state.engName || '');
+      writeMeta(mc.techTop, techLabel);
+      writeMeta(mc.techSign, techLabel);
+      writeMeta(mc.engSign, engLabel);
+
+      // Inject Pass/Fail/N/A & Remarks into the EXACT original rows
+      const cm = state.colMap || {};
+      state.items.forEach(item => {
+        if (!item.rowNum) return;
+        if (cm.status && item.status) {
+          let excelStatus = item.status;
+          if (cm.isCheckmarkCol) {
+            excelStatus = item.status === 'Pass' ? '√' : (item.status === 'N/A' ? 'NA' : 'FAIL');
+          }
+          setSafeCell(ws, item.rowNum, cm.status, excelStatus);
+        }
+        if (cm.remarks) {
+          const combined = item.reading
+            ? `Rdg: ${item.reading}${item.remarks ? ' | ' + item.remarks : ''}`
+            : (item.remarks || '');
+          if (combined) setSafeCell(ws, item.rowNum, cm.remarks, combined);
+        }
+      });
+
+      const outBuf = await wb.xlsx.writeBuffer();
+      triggerDownload(outBuf, outName);
+      return;
+    }
+
+    // Fallback for built-in demo template
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet('PM_Report');
+    ws.addRow(['PREVENTIVE MAINTENANCE (PM) DIGITAL REPORT']);
+    ws.addRow(['Equipment', state.equipment, 'Record Date', state.recordDate]);
+    ws.addRow(['Machine ID', state.assetId, 'PM DONE', state.pmDone]);
+    ws.addRow(['Status', state.workflow, 'PM DUE', state.pmDue]);
+    ws.addRow([]);
+    ws.addRow(['No', 'Module / Area', 'Inspection Item', 'Requirements / Spec', 'Status', 'Actual / Reading', 'Remarks']);
+    state.items.forEach((r, i) => ws.addRow([i + 1, r.area, r.item, r.spec, r.status, r.reading, r.remarks]));
+    const outBuf = await wb.xlsx.writeBuffer();
+    triggerDownload(outBuf, outName);
   }
 
-  function downloadSampleExcel() {
-    const sample = [
-      ['Area / Section', 'Inspection Item', 'Standard / Spec', 'Method'],
-      ['Dosing Pump', 'Check chemical tubing & L-bracket mounting', 'Tight, no vibration/leak', 'Visual / Manual'],
-      ['Wash Tank', 'Verify heater temperature stability', '55°C ± 2°C', 'HMI Screen'],
-      ['Conveyor', 'Inspect mesh conveyor sensor & belt alignment', 'No substrate jam', 'Visual / Run Test']
-    ];
-    const ws = XLSX.utils.aoa_to_sheet(sample);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'Template');
-    XLSX.writeFile(wb, 'Sample_PM_Template.xlsx');
+  function triggerDownload(buffer, filename) {
+    const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
   }
 
   function escapeHtml(str) {
