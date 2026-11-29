@@ -13,7 +13,6 @@
       --primary-dark: #1e40af;
       --success: #15803d;
       --danger: #b91c1c;
-      --warning: #b45309;
       --text: #0f172a;
       --muted: #64748b;
       --border: #cbd5e1;
@@ -140,7 +139,7 @@
   <div id="loginScreen">
     <div class="login-card">
       <h1>PM Digital Checklist</h1>
-      <p>Log masuk sebagai Technician atau Engineer.</p>
+      <p>Sign in as Technician or Engineer to continue.</p>
       <div class="quick-btns">
         <button type="button" onclick="quickFill('TECHNICIAN','1234')">Technician (1234)</button>
         <button type="button" onclick="quickFill('ENGINEER','4321')">Engineer (4321)</button>
@@ -159,7 +158,7 @@
     <header>
       <div>
         <h2>PM Digitalization Checklist</h2>
-        <div style="font-size:12px; color:#cbd5e1;">Excel Template Importer • WW Tracking • Dual Sign-Off</div>
+        <div style="font-size:12px; color:#cbd5e1;">Multi-Template Excel Importer • Work Week Tracking • Dual Sign-Off</div>
       </div>
       <div class="user-bar">
         <span id="userBadge" class="badge"></span>
@@ -180,24 +179,24 @@
           <button class="btn btn-outline btn-block btn-sm" onclick="downloadSampleExcel()">
             Download Sample .xlsx
           </button>
-          <div class="hint">Boleh pilih banyak fail Excel serentak. Semua template akan disimpan dalam senarai di bawah.</div>
+          <div class="hint">You can select multiple Excel files at once. All sheets are scanned automatically and saved to the dropdown below.</div>
 
-          <label for="templateSelect">Pilih Template Mesin</label>
+          <label for="templateSelect">Select Machine Template</label>
           <select id="templateSelect" onchange="loadSelectedTemplate()"></select>
           <button class="btn btn-outline btn-sm btn-block" onclick="deleteCurrentTemplate()" style="color:#b91c1c;">
-            Padam Template Dipilih
+            Delete Selected Template
           </button>
         </div>
 
         <div class="card">
-          <h3>2. Maklumat PM & Work Week</h3>
-          <label>Nama Mesin / Equipment</label>
+          <h3>2. PM Details & Work Week</h3>
+          <label>Equipment / Machine Name</label>
           <input id="metaEquipment" oninput="saveMeta()" />
 
           <label>Asset / Machine ID</label>
-          <input id="metaAssetId" placeholder="Contoh: KED-01 / ROV-05" oninput="saveMeta()" />
+          <input id="metaAssetId" placeholder="e.g. KED-01 / ROV-05" oninput="saveMeta()" />
 
-          <label>Record Date (Tarikh Rekod)</label>
+          <label>Record Date</label>
           <input id="metaDate" type="date" oninput="saveMeta()" />
 
           <div class="row-2">
@@ -206,7 +205,7 @@
               <input id="metaPmDone" placeholder="WW700" oninput="onPmDoneChange()" />
             </div>
             <div>
-              <label>Kitaran (+WW)</label>
+              <label>Cycle (+WW)</label>
               <select id="metaCycle" onchange="onPmDoneChange()">
                 <option value="10" selected>+10 WW</option>
                 <option value="4">+4 WW (Monthly)</option>
@@ -219,7 +218,7 @@
 
           <label>PM DUE (WW)</label>
           <input id="metaPmDue" placeholder="WW710" oninput="saveMeta()" />
-          <div class="hint">PM DONE & PM DUE (format WW) akan masuk terus ke dalam fail Excel yang dieksport.</div>
+          <div class="hint">PM DONE & PM DUE (WW format) are automatically included in the exported Excel file.</div>
         </div>
       </div>
 
@@ -229,8 +228,8 @@
           <div class="toolbar no-print">
             <button class="btn btn-success" onclick="exportToExcel()">Export Excel (.xlsx)</button>
             <button class="btn btn-outline" onclick="window.print()">Print / Save PDF</button>
-            <button class="btn btn-outline" onclick="addManualRow()" id="btnAddRow">+ Tambah Item</button>
-            <button class="btn btn-outline" onclick="resetChecklist()" style="color:#b91c1c;">Reset Borang</button>
+            <button class="btn btn-outline" onclick="addManualRow()" id="btnAddRow">+ Add Item</button>
+            <button class="btn btn-outline" onclick="resetChecklist()" style="color:#b91c1c;">Reset Form</button>
           </div>
 
           <div class="summary-bar" id="summaryBar"></div>
@@ -257,10 +256,10 @@
           <div class="signoff-grid">
             <div class="sign-box">
               <h4>Stage 1: Technician Sign-Off</h4>
-              <label>Nama Technician</label>
-              <input id="techName" placeholder="Masukkan nama penuh" oninput="saveMeta()" />
-              <label>Catatan Technician (Pilihan)</label>
-              <input id="techNotes" placeholder="Nota tambahan jika ada" oninput="saveMeta()" />
+              <label>Technician Name</label>
+              <input id="techName" placeholder="Enter full name" oninput="saveMeta()" />
+              <label>Technician Notes (Optional)</label>
+              <input id="techNotes" placeholder="Additional notes if any" oninput="saveMeta()" />
               <button class="btn btn-primary btn-block no-print" id="btnTechSign" onclick="signOffTech()">
                 Sign Off as Technician
               </button>
@@ -269,10 +268,10 @@
 
             <div class="sign-box">
               <h4>Stage 2: Engineer Verification</h4>
-              <label>Nama Engineer</label>
-              <input id="engName" placeholder="Masukkan nama penuh" oninput="saveMeta()" />
-              <label>Catatan Engineer</label>
-              <input id="engNotes" placeholder="Nota kelulusan / sebab reject" oninput="saveMeta()" />
+              <label>Engineer Name</label>
+              <input id="engName" placeholder="Enter full name" oninput="saveMeta()" />
+              <label>Engineer Notes</label>
+              <input id="engNotes" placeholder="Approval notes or rejection reason" oninput="saveMeta()" />
               <div class="row-2 no-print" style="margin-top:8px;">
                 <button class="btn btn-success" id="btnEngApprove" onclick="approveEng()">Approve & Close</button>
                 <button class="btn btn-danger" id="btnEngReject" onclick="rejectEng()">Reject to Tech</button>
@@ -306,8 +305,8 @@
   };
 
   let currentUser = null;
-  let templates = JSON.parse(localStorage.getItem('pm_templates_v3') || 'null') || structuredClone(DEFAULT_TEMPLATES);
-  let state = JSON.parse(localStorage.getItem('pm_state_v3') || 'null') || createInitialState('KED Flux Cleaning AT-7000E');
+  let templates = JSON.parse(localStorage.getItem('pm_templates_v4') || 'null') || structuredClone(DEFAULT_TEMPLATES);
+  let state = JSON.parse(localStorage.getItem('pm_state_v4') || 'null') || createInitialState('KED Flux Cleaning AT-7000E');
 
   function todayISO() {
     return new Date().toISOString().split('T')[0];
@@ -344,13 +343,13 @@
       engName: '',
       engNotes: '',
       engSign: null,
-      workflow: 'IN_PROGRESS' // IN_PROGRESS | PENDING_ENG | APPROVED | REJECTED
+      workflow: 'IN_PROGRESS'
     };
   }
 
   function persist() {
-    localStorage.setItem('pm_templates_v3', JSON.stringify(templates));
-    localStorage.setItem('pm_state_v3', JSON.stringify(state));
+    localStorage.setItem('pm_templates_v4', JSON.stringify(templates));
+    localStorage.setItem('pm_state_v4', JSON.stringify(state));
   }
 
   function quickFill(u, p) {
@@ -369,7 +368,7 @@
       document.getElementById('appScreen').style.display = 'block';
       renderAll();
     } else {
-      err.textContent = 'ID atau Password salah. Gunakan TECHNICIAN (1234) atau ENGINEER (4321).';
+      err.textContent = 'Invalid User ID or Password. Use TECHNICIAN (1234) or ENGINEER (4321).';
     }
   }
 
@@ -420,8 +419,8 @@
   function deleteCurrentTemplate() {
     const name = document.getElementById('templateSelect').value;
     const keys = Object.keys(templates);
-    if (keys.length <= 1) return alert('Sekurang-kurangnya satu template mesti dikekalkan.');
-    if (!confirm(`Padam template "${name}" daripada senarai?`)) return;
+    if (keys.length <= 1) return alert('At least one template must remain in the library.');
+    if (!confirm(`Delete template "${name}" from the list?`)) return;
     delete templates[name];
     state = createInitialState(Object.keys(templates)[0]);
     persist();
@@ -469,7 +468,6 @@
     document.getElementById('engName').disabled = !canEngAct;
     document.getElementById('engNotes').disabled = !canEngAct;
 
-    // Summary
     const total = state.items.length;
     const pass = state.items.filter(i => i.status === 'Pass').length;
     const fail = state.items.filter(i => i.status === 'Fail').length;
@@ -484,7 +482,6 @@
       <span>PM DONE: ${escapeHtml(state.pmDone)} | PM DUE: ${escapeHtml(state.pmDue)}</span>
     `;
 
-    // Table
     const tbody = document.getElementById('checklistBody');
     tbody.innerHTML = state.items.map((row, idx) => `
       <tr>
@@ -507,7 +504,6 @@
       </tr>
     `).join('');
 
-    // Stamps
     document.getElementById('techStamp').innerHTML = state.techSign
       ? `<div class="stamp">Signed by <b>${escapeHtml(state.techSign.name)}</b> (${state.techSign.id})<br>${state.techSign.time}</div>`
       : '';
@@ -528,21 +524,21 @@
   }
 
   function addManualRow() {
-    const item = prompt('Masukkan nama item semakan (Inspection Item):');
+    const item = prompt('Enter Inspection Item description:');
     if (!item) return;
-    const area = prompt('Area / Section (pilihan):') || 'General';
-    const spec = prompt('Standard / Spec (pilihan):') || 'Normal / OK';
+    const area = prompt('Area / Section (optional):') || 'General';
+    const spec = prompt('Standard / Spec (optional):') || 'Normal / OK';
     state.items.push({ area, item, spec, method: 'Visual', status: '', reading: '', remarks: '' });
     persist();
     renderAll();
   }
 
   function signOffTech() {
-    if (!state.techName.trim()) return alert('Sila masukkan Nama Technician sebelum Sign Off.');
+    if (!state.techName.trim()) return alert('Please enter Technician Name before signing off.');
     const incomplete = state.items.filter(i => !i.status).length;
-    if (incomplete > 0) return alert(`Masih ada ${incomplete} item yang belum ditanda (Pass/Fail/N/A).`);
+    if (incomplete > 0) return alert(`There are still ${incomplete} unchecked items (Pass / Fail / N/A).`);
     const failNoNote = state.items.filter(i => i.status === 'Fail' && !i.remarks.trim()).length;
-    if (failNoNote > 0) return alert('Sila isi Remarks bagi semua item yang bertanda Fail.');
+    if (failNoNote > 0) return alert('Please enter Remarks for all items marked as Fail.');
 
     state.techSign = { id: 'TECHNICIAN', name: state.techName.trim(), time: new Date().toLocaleString() };
     state.workflow = 'PENDING_ENG';
@@ -551,7 +547,7 @@
   }
 
   function approveEng() {
-    if (!state.engName.trim()) return alert('Sila masukkan Nama Engineer sebelum Approve.');
+    if (!state.engName.trim()) return alert('Please enter Engineer Name before approving.');
     state.engSign = { id: 'ENGINEER', name: state.engName.trim(), decision: 'APPROVED', time: new Date().toLocaleString() };
     state.workflow = 'APPROVED';
     persist();
@@ -560,7 +556,7 @@
 
   function rejectEng() {
     if (!state.engName.trim() || !state.engNotes.trim()) {
-      return alert('Sila masukkan Nama Engineer dan Catatan sebab Reject.');
+      return alert('Please enter Engineer Name and Rejection Notes.');
     }
     state.engSign = { id: 'ENGINEER', name: state.engName.trim(), decision: 'REJECTED', time: new Date().toLocaleString() };
     state.workflow = 'REJECTED';
@@ -569,13 +565,13 @@
   }
 
   function resetChecklist() {
-    if (!confirm('Reset semua jawapan dan sign-off untuk borang semasa?')) return;
+    if (!confirm('Reset all answers and sign-offs for the current form?')) return;
     state = createInitialState(state.templateName);
     persist();
     renderAll();
   }
 
-  // SMART MULTI-FILE EXCEL UPLOADER
+  // UPGRADED MULTI-SHEET, SPACER-SAFE EXCEL UPLOADER
   async function handleExcelUpload(event) {
     const files = Array.from(event.target.files || []);
     if (!files.length) return;
@@ -587,40 +583,49 @@
       try {
         const buf = await file.arrayBuffer();
         const wb = XLSX.read(buf, { type: 'array' });
-        const ws = wb.Sheets[wb.SheetNames[0]];
 
-        // Fill merged cells so multi-row area headers don't disappear
-        if (ws['!merges']) {
-          ws['!merges'].forEach(m => {
-            const topLeft = ws[XLSX.utils.encode_cell(m.s)];
-            if (!topLeft) return;
-            for (let r = m.s.r; r <= m.e.r; r++) {
-              for (let c = m.s.c; c <= m.e.c; c++) {
-                const addr = XLSX.utils.encode_cell({ r, c });
-                if (!ws[addr]) ws[addr] = { t: topLeft.t, v: topLeft.v };
+        // Scan ALL sheets and pick the sheet with the most checklist items
+        let bestParsed = { meta: {}, items: [] };
+
+        for (const sheetName of wb.SheetNames) {
+          const ws = wb.Sheets[sheetName];
+          if (!ws || !ws['!ref']) continue;
+
+          // Unpack merged cells so section names propagate down
+          if (ws['!merges']) {
+            ws['!merges'].forEach(m => {
+              const topLeft = ws[XLSX.utils.encode_cell(m.s)];
+              if (!topLeft) return;
+              for (let r = m.s.r; r <= m.e.r; r++) {
+                for (let c = m.s.c; c <= m.e.c; c++) {
+                  const addr = XLSX.utils.encode_cell({ r, c });
+                  if (!ws[addr]) ws[addr] = { t: topLeft.t, v: topLeft.v };
+                }
               }
-            }
-          });
+            });
+          }
+
+          const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+          const parsed = parseFlexibleSheet(rows);
+          if (parsed.items.length > bestParsed.items.length) {
+            bestParsed = parsed;
+          }
         }
 
-        const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
-        const parsed = parseFlexibleSheet(rows);
-
-        if (parsed.items.length > 0) {
+        if (bestParsed.items.length > 0) {
           const cleanName = file.name.replace(/\.(xlsx|xls|csv)$/i, '');
-          templates[cleanName] = parsed.items.map(i => ({
+          templates[cleanName] = bestParsed.items.map(i => ({
             area: i.area, item: i.item, spec: i.spec, method: i.method
           }));
           lastTplName = cleanName;
           importedCount++;
 
-          // If single file uploaded, load directly (and restore status/WW if present)
           if (files.length === 1) {
             state = createInitialState(cleanName);
-            state.items = parsed.items;
-            if (parsed.meta.pmDone) state.pmDone = parsed.meta.pmDone;
-            if (parsed.meta.pmDue) state.pmDue = parsed.meta.pmDue;
-            if (parsed.meta.assetId) state.assetId = parsed.meta.assetId;
+            state.items = bestParsed.items;
+            if (bestParsed.meta.pmDone) state.pmDone = bestParsed.meta.pmDone;
+            if (bestParsed.meta.pmDue) state.pmDue = bestParsed.meta.pmDue;
+            if (bestParsed.meta.assetId) state.assetId = bestParsed.meta.assetId;
           }
         }
       } catch (e) {
@@ -630,7 +635,7 @@
 
     event.target.value = '';
     if (importedCount === 0) {
-      alert('Tiada baris item semakan dijumpai dalam fail Excel tersebut.');
+      alert('No readable text rows were found in the uploaded Excel file(s). Please check if the file is empty or password-protected.');
       return;
     }
 
@@ -639,13 +644,12 @@
     }
     persist();
     renderAll();
-    alert(`Berjaya muat naik ${importedCount} fail template Excel!`);
+    alert(`Successfully imported ${importedCount} Excel template(s)!`);
   }
 
   function parseFlexibleSheet(rows) {
     const meta = {};
-    // Scan top rows for metadata (PM DONE / PM DUE / Asset ID)
-    for (let r = 0; r < Math.min(rows.length, 15); r++) {
+    for (let r = 0; r < Math.min(rows.length, 20); r++) {
       const line = rows[r].map(c => String(c || '').trim());
       for (let c = 0; c < line.length; c++) {
         const low = line[c].toLowerCase();
@@ -655,22 +659,22 @@
       }
     }
 
-    // Find header row in first 25 rows
+    // Search first 40 rows for a recognizable header row
     let headerIdx = -1;
     let map = { area: -1, item: -1, spec: -1, method: -1, status: -1, reading: -1, remarks: -1 };
 
-    for (let r = 0; r < Math.min(rows.length, 25); r++) {
+    for (let r = 0; r < Math.min(rows.length, 40); r++) {
       const cols = rows[r].map(c => String(c || '').trim().toLowerCase());
       let score = 0;
       const tmp = { area: -1, item: -1, spec: -1, method: -1, status: -1, reading: -1, remarks: -1 };
 
       cols.forEach((h, idx) => {
         if (!h) return;
-        if (tmp.area === -1 && /(area|section|station|module|system|category|part|assembly)/.test(h)) { tmp.area = idx; score++; }
-        else if (tmp.item === -1 && /(item|check|task|desc|activity|inspection|point|work|maintenance)/.test(h)) { tmp.item = idx; score += 2; }
-        else if (tmp.spec === -1 && /(spec|standard|criteria|limit|target|requirement|tolerance)/.test(h)) { tmp.spec = idx; score++; }
-        else if (tmp.method === -1 && /(method|tool|how|verification|instrument)/.test(h)) { tmp.method = idx; score++; }
-        else if (tmp.status === -1 && /(status|result|pass|ok|judgement|judgment)/.test(h)) { tmp.status = idx; score++; }
+        if (tmp.area === -1 && /(area|section|station|module|system|category|assembly|sub-assembly)/.test(h)) { tmp.area = idx; score++; }
+        else if (tmp.item === -1 && /(item|check|task|desc|activity|inspection|point|work|maintenance|procedure|step|detail|part)/.test(h)) { tmp.item = idx; score += 2; }
+        else if (tmp.spec === -1 && /(spec|standard|criteria|limit|target|requirement|tolerance|parameter)/.test(h)) { tmp.spec = idx; score++; }
+        else if (tmp.method === -1 && /(method|tool|how|verification|instrument|freq)/.test(h)) { tmp.method = idx; score++; }
+        else if (tmp.status === -1 && /(status|result|pass|ok|judgement|judgment|condition)/.test(h)) { tmp.status = idx; score++; }
         else if (tmp.reading === -1 && /(actual|reading|value|measure|data)/.test(h)) { tmp.reading = idx; score++; }
         else if (tmp.remarks === -1 && /(remark|note|comment|action)/.test(h)) { tmp.remarks = idx; score++; }
       });
@@ -687,8 +691,11 @@
       let lastArea = 'General';
       for (let r = headerIdx + 1; r < rows.length; r++) {
         const row = rows[r].map(c => String(c || '').trim());
-        const joined = row.join('').toLowerCase();
-        if (!joined || joined.includes('digital sign-off') || joined.includes('technician sign')) break;
+        const joined = row.join(' ').trim().toLowerCase();
+
+        // Skip blank spacer rows instead of stopping!
+        if (!joined) continue;
+        if (joined.includes('digital sign-off audit trail')) break;
 
         const itemText = row[map.item] || '';
         if (!itemText || itemText.length < 2) continue;
@@ -707,18 +714,22 @@
           remarks: map.remarks !== -1 ? (row[map.remarks] || '') : ''
         });
       }
-    } else {
-      // Fallback: read any non-empty rows cleanly so no Excel is rejected
+    }
+
+    // Universal fallback: if header detection returned 0 items, extract all meaningful text rows
+    if (items.length === 0) {
       for (let r = 0; r < rows.length; r++) {
-        const vals = rows[r].map(c => String(c || '').trim()).filter(Boolean);
+        const vals = rows[r].map(c => String(c || '').trim()).filter(v => v.length > 0);
         if (vals.length === 0) continue;
-        // Skip likely single-word title rows
-        if (vals.length === 1 && r < 2) continue;
+        // Skip pure numeric rows
+        const textVals = vals.filter(v => isNaN(Number(v)));
+        if (textVals.length === 0) continue;
+
         items.push({
-          area: vals.length >= 3 ? vals[0] : 'General',
-          item: vals.length >= 3 ? vals[1] : vals[0],
-          spec: vals.length >= 3 ? vals[2] : (vals[1] || '-'),
-          method: vals[3] || 'Visual',
+          area: textVals.length >= 3 ? textVals[0] : 'General',
+          item: textVals.length >= 3 ? textVals[1] : textVals[0],
+          spec: textVals.length >= 3 ? textVals[2] : (textVals[1] || '-'),
+          method: textVals[3] || 'Visual',
           status: '', reading: '', remarks: ''
         });
       }
