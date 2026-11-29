@@ -1,0 +1,1733 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PM Digitalization Checklist | Preventive Maintenance System</title>
+    
+    <!-- Google Fonts: Inter & JetBrains Mono for industrial telemetry/IDs -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        industrial: {
+                            900: '#0f172a',
+                            800: '#1e293b',
+                            700: '#334155',
+                            orange: '#f97316',
+                            orangeHover: '#ea580c',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Custom Print & Utility Styles -->
+    <style>
+        /* Custom scrollbar for smooth desktop experience */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* Print Stylesheet for Official PDF / Paper Sign-Off Sheet */
+        @media print {
+            body {
+                background-color: #ffffff !important;
+                color: #0f172a !important;
+                font-size: 11pt !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+
+            .no-print {
+                display: none !important;
+            }
+
+            .print-only {
+                display: block !important;
+            }
+
+            .print-flex {
+                display: flex !important;
+            }
+
+            .print-shadow-none {
+                box-shadow: none !important;
+                border: 1px solid #cbd5e1 !important;
+            }
+
+            .print-break-inside-avoid {
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+
+            /* Flatten inputs for clean print look */
+            input, select {
+                border: none !important;
+                border-bottom: 1px solid #94a3b8 !important;
+                border-radius: 0 !important;
+                background: transparent !important;
+                padding: 2px 4px !important;
+                font-weight: 600 !important;
+                color: #0f172a !important;
+                -webkit-appearance: none;
+                -moz-appearance: none;
+                appearance: none;
+            }
+
+            /* Hide empty note placeholders in print */
+            input::placeholder {
+                color: transparent !important;
+            }
+
+            header {
+                background: #0f172a !important;
+                color: #ffffff !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+                padding: 12px 16px !important;
+            }
+
+            .status-badge-print {
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 antialiased min-h-screen flex flex-col selection:bg-orange-500 selection:text-white">
+
+    <!-- Role-Based Login Gate Overlay -->
+    <div id="login-gate" class="fixed inset-0 bg-slate-900/95 backdrop-blur-md z-50 flex items-center justify-center p-4 overflow-y-auto no-print">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full overflow-hidden my-auto">
+            <!-- Modal Header -->
+            <div class="bg-slate-900 text-white p-6 border-b-4 border-orange-500">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-xl bg-orange-500/15 border border-orange-500/40 flex items-center justify-center shrink-0">
+                        <svg class="w-6 h-6 text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h2 class="text-lg font-extrabold tracking-tight">PM Digital Access Gate</h2>
+                        <p class="text-xs text-slate-400 mt-0.5">Authenticate with Shop-Floor Badge ID &amp; PIN</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Login Form -->
+            <form id="login-form" class="p-6 space-y-4">
+                <div id="login-error" class="hidden rounded-xl bg-rose-50 border border-rose-200 p-3 text-xs font-semibold text-rose-700 flex items-center gap-2">
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    <span id="login-error-text">Invalid Badge ID or PIN.</span>
+                </div>
+
+                <div>
+                    <label for="login-badge" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Employee Badge ID</label>
+                    <input type="text" id="login-badge" required autocomplete="off" placeholder="e.g., TECH-101 or ENG-201" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm font-mono font-bold uppercase text-slate-900 focus:border-orange-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-orange-500/20">
+                </div>
+
+                <div>
+                    <label for="login-pin" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">4-Digit Security PIN</label>
+                    <input type="password" id="login-pin" required maxlength="6" inputmode="numeric" placeholder="••••" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm font-mono font-bold tracking-widest text-slate-900 focus:border-orange-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-orange-500/20">
+                </div>
+
+                <button type="submit" class="w-full py-3 px-4 rounded-xl text-sm font-bold text-white bg-orange-500 hover:bg-orange-600 shadow-md transition-colors flex items-center justify-center gap-2">
+                    <span>Authenticate &amp; Open Checklist</span>
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+                </button>
+
+                <!-- Quick Demo Fill Accounts for Testing -->
+                <div class="pt-4 border-t border-slate-100">
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Quick Demo Login (Tap to Auto-Fill)</p>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" onclick="quickFillLogin('TECH-101', '1111')" class="text-left p-2.5 rounded-xl border border-sky-200 bg-sky-50/70 hover:bg-sky-100 transition-colors">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[11px] font-mono font-bold text-sky-800">TECH-101</span>
+                                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-sky-200/70 text-sky-900">TECH</span>
+                            </div>
+                            <p class="text-xs font-semibold text-slate-700 truncate mt-0.5">Ahmad Faisal</p>
+                        </button>
+                        <button type="button" onclick="quickFillLogin('TECH-102', '2222')" class="text-left p-2.5 rounded-xl border border-sky-200 bg-sky-50/70 hover:bg-sky-100 transition-colors">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[11px] font-mono font-bold text-sky-800">TECH-102</span>
+                                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-sky-200/70 text-sky-900">TECH</span>
+                            </div>
+                            <p class="text-xs font-semibold text-slate-700 truncate mt-0.5">Daniel Lim</p>
+                        </button>
+                        <button type="button" onclick="quickFillLogin('ENG-201', '8888')" class="text-left p-2.5 rounded-xl border border-amber-200 bg-amber-50/70 hover:bg-amber-100 transition-colors">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[11px] font-mono font-bold text-amber-800">ENG-201</span>
+                                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-200/70 text-amber-900">ENG</span>
+                            </div>
+                            <p class="text-xs font-semibold text-slate-700 truncate mt-0.5">Huzni Effendy</p>
+                        </button>
+                        <button type="button" onclick="quickFillLogin('ENG-202', '9999')" class="text-left p-2.5 rounded-xl border border-amber-200 bg-amber-50/70 hover:bg-amber-100 transition-colors">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[11px] font-mono font-bold text-amber-800">ENG-202</span>
+                                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-200/70 text-amber-900">ENG</span>
+                            </div>
+                            <p class="text-xs font-semibold text-slate-700 truncate mt-0.5">Sarah Tan</p>
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container (Replaces native alert()) -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0 no-print"></div>
+
+    <!-- Custom Confirmation Modal (Replaces native confirm()) -->
+    <div id="confirm-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-6 transform transition-all">
+            <div class="flex items-center gap-3 mb-3">
+                <div id="confirm-icon-bg" class="w-10 h-10 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                    </svg>
+                </div>
+                <h3 id="confirm-title" class="text-lg font-bold text-slate-900">Confirm Action</h3>
+            </div>
+            <p id="confirm-message" class="text-sm text-slate-600 mb-6 leading-relaxed">Are you sure you want to proceed?</p>
+            <div class="flex justify-end gap-3">
+                <button id="confirm-cancel-btn" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors">
+                    Cancel
+                </button>
+                <button id="confirm-ok-btn" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-orange-600 hover:bg-orange-700 shadow-sm transition-colors">
+                    Confirm
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Custom Checklist Item Modal -->
+    <div id="add-item-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-lg w-full p-6">
+            <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-slate-900 text-orange-400 flex items-center justify-center">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                        </svg>
+                    </div>
+                    <h3 class="text-lg font-bold text-slate-900">Add Inspection Checkpoint</h3>
+                </div>
+                <button type="button" onclick="closeAddItemModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <form id="add-item-form" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Section / Category</label>
+                    <select id="new-item-category" required class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm font-medium text-slate-800 focus:border-orange-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-orange-500/20">
+                        <!-- Populated dynamically -->
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Inspection Task Description *</label>
+                    <input type="text" id="new-item-task" required placeholder="e.g., Inspect spindle cooling fan airflow and filter mesh" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-800 focus:border-orange-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-orange-500/20">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Target Specification / Tolerance</label>
+                    <input type="text" id="new-item-spec" placeholder="e.g., Target: Clean mesh, temp < 45°C" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-800 focus:border-orange-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-orange-500/20">
+                </div>
+                <div class="flex justify-end gap-3 pt-3 border-t border-slate-100">
+                    <button type="button" onclick="closeAddItemModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors">
+                        Cancel
+                    </button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 shadow-sm transition-colors flex items-center gap-2">
+                        <svg class="w-4 h-4 text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                        Add Checkpoint
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Top Industrial Navigation Bar -->
+    <header class="bg-slate-900 text-white border-b-4 border-orange-500 shadow-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                <!-- Branding & Title -->
+                <div class="flex items-center gap-3.5">
+                    <div class="w-11 h-11 rounded-xl bg-orange-500/15 border border-orange-500/40 flex items-center justify-center shrink-0">
+                        <svg class="w-6 h-6 text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2.5 flex-wrap">
+                            <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-white">PM Digitalization Checklist</h1>
+                            <span id="workflow-status-pill" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold bg-sky-500/20 text-sky-300 border border-sky-500/30">
+                                Stage 1: Technician Execution
+                            </span>
+                        </div>
+                        <p class="text-xs sm:text-sm text-slate-400 mt-0.5">Standardized Preventive Maintenance Execution &amp; Dual Sign-Off Log</p>
+                    </div>
+                </div>
+
+                <!-- Active User Session & Toolbar -->
+                <div class="flex flex-col sm:flex-row sm:items-center gap-2.5 no-print">
+                    <!-- Active User Badge Pill -->
+                    <div id="active-user-bar" class="hidden items-center justify-between sm:justify-start gap-3 bg-slate-800/90 border border-slate-700 rounded-xl px-3 py-1.5">
+                        <div class="flex items-center gap-2">
+                            <div id="user-avatar-dot" class="w-2.5 h-2.5 rounded-full bg-sky-400"></div>
+                            <div>
+                                <div class="flex items-center gap-1.5">
+                                    <span id="header-user-name" class="text-xs font-bold text-white">User Name</span>
+                                    <span id="header-user-role" class="text-[10px] font-mono font-bold uppercase px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/30">ROLE</span>
+                                </div>
+                                <p id="header-user-badge" class="text-[11px] font-mono text-slate-400">BADGE-000</p>
+                            </div>
+                        </div>
+                        <button type="button" onclick="logoutUser()" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-700 hover:bg-slate-600 text-slate-200 transition-colors flex items-center gap-1" title="Switch User or Log Out">
+                            <svg class="w-3.5 h-3.5 text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+                            <span>Switch User</span>
+                        </button>
+                    </div>
+
+                    <!-- Action Toolbar (Presets, Import/Export, Print) -->
+                    <div class="flex flex-wrap items-center gap-2">
+                        <!-- Sample Equipment Preset Selector -->
+                        <div class="relative flex items-center">
+                            <select id="preset-selector" aria-label="Load Equipment Template" onchange="handlePresetSelect(this.value)" class="appearance-none bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs sm:text-sm font-medium rounded-xl pl-3.5 pr-8 py-2.5 border border-slate-700 focus:outline-none focus:border-orange-500 cursor-pointer transition-colors">
+                                <option value="" disabled selected>Load Equipment Preset...</option>
+                                <option value="ked">Preset: KED Flux Cleaning AT-7000E</option>
+                                <option value="reflow">Preset: SMT Reflow Oven (10-Zone N2)</option>
+                                <option value="stencil">Preset: Ultrasonic Stencil Cleaner</option>
+                                <option value="cnc">Preset: CNC 5-Axis Milling Center</option>
+                            </select>
+                            <svg class="w-4 h-4 text-slate-400 absolute right-2.5 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                            </svg>
+                        </div>
+
+                        <!-- JSON Import -->
+                        <input type="file" id="json-import-input" accept=".json,application/json" class="hidden" onchange="importJSON(event)">
+                        <button type="button" onclick="document.getElementById('json-import-input').click()" title="Import JSON Checklist or Log" class="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-colors">
+                            <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+                            <span>Import</span>
+                        </button>
+
+                        <!-- JSON Export -->
+                        <button type="button" onclick="exportJSON()" title="Export JSON for GitHub / Backup" class="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-colors">
+                            <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                            <span>JSON</span>
+                        </button>
+
+                        <!-- CSV Export -->
+                        <button type="button" onclick="exportCSV()" title="Export CSV for Excel / CMMS" class="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-colors">
+                            <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                            <span>CSV</span>
+                        </button>
+
+                        <!-- Print / PDF -->
+                        <button type="button" onclick="window.print()" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-orange-500 hover:bg-orange-600 text-white shadow-sm transition-colors">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                            <span>Print / PDF</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- Role & Workflow Banner (Shows Read-Only / Rejection Notices) -->
+        <div id="role-banner" class="hidden rounded-2xl p-4 border flex items-start gap-3 no-print"></div>
+
+        <!-- Section 1: Equipment & Inspection Metadata Card -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 print-shadow-none print-break-inside-avoid">
+            <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
+                <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-orange-500"></span>
+                    <h2 class="text-sm sm:text-base font-bold uppercase tracking-wider text-slate-800">Equipment &amp; Work Order Metadata</h2>
+                </div>
+                <span id="doc-ref-badge" class="text-xs font-mono text-slate-500 bg-slate-100 px-2.5 py-1 rounded-lg">DOC-PM-2026</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+                <!-- Equipment ID / Asset Tag -->
+                <div>
+                    <label for="meta-equipment-id" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Equipment ID / Asset Tag</label>
+                    <input type="text" id="meta-equipment-id" data-meta="equipmentId" placeholder="e.g., CNC-MILL-04" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm font-mono font-semibold text-slate-900 focus:border-orange-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-orange-500/20 transition-all">
+                </div>
+
+                <!-- Machine Name / Production Line -->
+                <div>
+                    <label for="meta-machine-name" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Machine Name / Line</label>
+                    <input type="text" id="meta-machine-name" data-meta="machineName" placeholder="e.g., DMG Mori 5-Axis Machining Center" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:border-orange-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-orange-500/20 transition-all">
+                </div>
+
+                <!-- Technician Name -->
+                <div>
+                    <label for="meta-technician" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Technician Name</label>
+                    <input type="text" id="meta-technician" data-meta="technicianName" placeholder="Auto-filled on Technician login" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:border-orange-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-orange-500/20 transition-all disabled:opacity-70 disabled:cursor-not-allowed">
+                </div>
+
+                <!-- Inspection Date -->
+                <div>
+                    <label for="meta-date" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Inspection Date</label>
+                    <input type="date" id="meta-date" data-meta="inspectionDate" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:border-orange-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-orange-500/20 transition-all">
+                </div>
+
+                <!-- Shift Selector -->
+                <div>
+                    <label for="meta-shift" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Shift</label>
+                    <select id="meta-shift" data-meta="shift" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:border-orange-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-orange-500/20 transition-all">
+                        <option value="Morning (06:00 - 14:00)">Morning (06:00 - 14:00)</option>
+                        <option value="Afternoon (14:00 - 22:00)">Afternoon (14:00 - 22:00)</option>
+                        <option value="Night (22:00 - 06:00)">Night (22:00 - 06:00)</option>
+                    </select>
+                </div>
+
+                <!-- Maintenance Frequency -->
+                <div>
+                    <label for="meta-frequency" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Maintenance Frequency</label>
+                    <select id="meta-frequency" data-meta="frequency" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:border-orange-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-orange-500/20 transition-all">
+                        <option value="Daily">Daily</option>
+                        <option value="Weekly">Weekly</option>
+                        <option value="Monthly" selected>Monthly</option>
+                        <option value="Quarterly">Quarterly</option>
+                    </select>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 2: Real-Time KPI Summary & Progress Bar -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 print-shadow-none print-break-inside-avoid">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-4">
+                <!-- Progress Text -->
+                <div>
+                    <div class="flex items-center gap-3">
+                        <h2 class="text-base sm:text-lg font-bold text-slate-900">Inspection Completion</h2>
+                        <span id="progress-badge" class="px-3 py-1 rounded-full text-xs sm:text-sm font-mono font-bold bg-slate-900 text-white">
+                            0 / 0 Completed - 0%
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-1">All items must be evaluated (Pass, Fail, or N/A) before final sign-off.</p>
+                </div>
+
+                <!-- Status Counter Pills -->
+                <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+                    <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                        <span class="text-xs font-semibold text-emerald-800">Pass:</span>
+                        <span id="count-pass" class="text-sm font-mono font-bold text-emerald-700">0</span>
+                    </div>
+                    <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-rose-50 border border-rose-200">
+                        <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+                        <span class="text-xs font-semibold text-rose-800">Fail / Issue:</span>
+                        <span id="count-fail" class="text-sm font-mono font-bold text-rose-700">0</span>
+                    </div>
+                    <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100 border border-slate-200">
+                        <span class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+                        <span class="text-xs font-semibold text-slate-700">N/A:</span>
+                        <span id="count-na" class="text-sm font-mono font-bold text-slate-700">0</span>
+                    </div>
+                    <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200">
+                        <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                        <span class="text-xs font-semibold text-amber-800">Pending:</span>
+                        <span id="count-pending" class="text-sm font-mono font-bold text-amber-700">0</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Progress Bar Track -->
+            <div class="w-full h-3.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200 p-0.5">
+                <div id="progress-bar-fill" class="h-full rounded-full bg-gradient-to-r from-orange-500 to-emerald-500 transition-all duration-300 ease-out" style="width: 0%"></div>
+            </div>
+
+            <!-- Filter & Quick Action Controls -->
+            <div class="flex flex-wrap items-center justify-between gap-3 mt-5 pt-4 border-t border-slate-100 no-print">
+                <!-- Filter Pills -->
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-400 mr-1">Filter:</span>
+                    <button type="button" onclick="setFilter('all')" data-filter="all" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white transition-colors">All Items</button>
+                    <button type="button" onclick="setFilter('pending')" data-filter="pending" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors">Pending</button>
+                    <button type="button" onclick="setFilter('fail')" data-filter="fail" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors">Issues / Fail</button>
+                    <button type="button" onclick="setFilter('pass')" data-filter="pass" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors">Passed</button>
+                </div>
+
+                <!-- Add Item & Reset Checklist Buttons -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" id="btn-add-checkpoint" onclick="openAddItemModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white shadow-sm transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
+                        <svg class="w-4 h-4 text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                        Add Checkpoint
+                    </button>
+                    <button type="button" onclick="confirmResetChecklist()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition-colors">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                        New / Reset Checklist
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 3: Dynamic Checklist Categories Container -->
+        <div id="checklist-container" class="space-y-6">
+            <!-- Categories and Checkpoints are rendered here by JavaScript -->
+        </div>
+
+        <!-- Section 4: Sequential Dual Sign-Off Workflow (Stage 1 Technician -> Stage 2 Engineer) -->
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-6 print-break-inside-avoid">
+            
+            <!-- STAGE 1: TECHNICIAN EXECUTION & SIGN-OFF -->
+            <div id="stage1-card" class="bg-white rounded-2xl shadow-sm border-2 border-slate-200 p-5 sm:p-6 flex flex-col justify-between print-shadow-none">
+                <div>
+                    <div class="flex items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-100">
+                        <div class="flex items-center gap-2">
+                            <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-sky-600 text-white text-xs font-bold">1</span>
+                            <h2 class="text-sm sm:text-base font-bold uppercase tracking-wider text-slate-900">Stage 1: Technician Sign-Off</h2>
+                        </div>
+                        <span id="stage1-badge" class="px-2.5 py-1 rounded-full text-xs font-mono font-bold bg-amber-100 text-amber-800">PENDING</span>
+                    </div>
+
+                    <!-- Rejection Notice if Engineer returned the PM -->
+                    <div id="stage1-rejection-box" class="hidden mb-4 rounded-xl bg-rose-50 border border-rose-300 p-3.5 text-xs text-rose-900">
+                        <p class="font-bold uppercase tracking-wider text-rose-700 mb-1 flex items-center gap-1.5">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                            Returned by Engineer for Re-Inspection
+                        </p>
+                        <p id="stage1-rejection-text" class="leading-relaxed"></p>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="meta-overall-remarks" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Technician Execution Remarks / Spare Parts Used</label>
+                        <textarea id="meta-overall-remarks" data-meta="overallRemarks" rows="3" placeholder="Enter summary of abnormal findings, spare parts replaced, or follow-up CMMS work order numbers..." class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 focus:border-orange-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-orange-500/20 transition-all disabled:opacity-70 disabled:bg-slate-100"></textarea>
+                    </div>
+                </div>
+
+                <!-- Stage 1 Action or Digital Stamp -->
+                <div class="pt-4 border-t border-slate-100">
+                    <div id="stage1-action-area" class="no-print">
+                        <button type="button" id="btn-tech-signoff" onclick="handleTechnicianSignOff()" class="w-full py-3 px-4 rounded-xl text-sm font-bold text-white bg-sky-600 hover:bg-sky-700 shadow-sm transition-colors flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                            <span>Technician Sign-Off &amp; Submit for Verification</span>
+                        </button>
+                        <p id="stage1-helper-text" class="text-xs text-slate-500 mt-2 text-center">Complete all checklist checkpoints before signing off.</p>
+                    </div>
+
+                    <!-- Digital Stamp Display (Shown when signed off & in Print) -->
+                    <div id="stage1-stamp" class="hidden rounded-xl bg-sky-50 border border-sky-200 p-3.5">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-sky-800">Digitally Signed By Technician</span>
+                            <span class="text-[11px] font-mono font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded">VERIFIED STAMP</span>
+                        </div>
+                        <p id="stamp-tech-name" class="text-sm font-extrabold text-slate-900 mt-1">-</p>
+                        <p id="stamp-tech-meta" class="text-xs font-mono text-slate-600 mt-0.5">-</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- STAGE 2: ENGINEER VERIFICATION & APPROVAL -->
+            <div id="stage2-card" class="bg-white rounded-2xl shadow-sm border-2 border-slate-200 p-5 sm:p-6 flex flex-col justify-between relative overflow-hidden print-shadow-none">
+                
+                <!-- Lock Banner Overlay when Stage 1 is not yet signed off -->
+                <div id="stage2-lock-banner" class="mb-4 rounded-xl bg-slate-100 border border-slate-300 p-3.5 flex items-center gap-3 no-print">
+                    <div class="w-9 h-9 rounded-lg bg-slate-200 text-slate-600 flex items-center justify-center shrink-0">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                    </div>
+                    <div>
+                        <p id="stage2-lock-title" class="text-xs font-bold uppercase tracking-wider text-slate-800">Locked: Awaiting Technician Completion &amp; Sign-Off</p>
+                        <p id="stage2-lock-desc" class="text-xs text-slate-600 mt-0.5">Stage 2 unlocks automatically after Stage 1 Technician sign-off is submitted.</p>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="flex items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-100">
+                        <div class="flex items-center gap-2">
+                            <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-amber-600 text-white text-xs font-bold">2</span>
+                            <h2 class="text-sm sm:text-base font-bold uppercase tracking-wider text-slate-900">Stage 2: Engineer Verification</h2>
+                        </div>
+                        <span id="stage2-badge" class="px-2.5 py-1 rounded-full text-xs font-mono font-bold bg-slate-200 text-slate-700">LOCKED</span>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="meta-engineer-notes" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Engineer Verification Notes / Audit Remarks</label>
+                        <textarea id="meta-engineer-notes" data-meta="engineerNotes" rows="3" placeholder="Engineer review comments, parameter audit verification, or rejection instructions..." class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 focus:border-orange-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-orange-500/20 transition-all disabled:opacity-60 disabled:bg-slate-100 disabled:cursor-not-allowed"></textarea>
+                    </div>
+                </div>
+
+                <!-- Stage 2 Action Buttons or Digital Stamp -->
+                <div class="pt-4 border-t border-slate-100">
+                    <div id="stage2-action-area" class="no-print space-y-2.5">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <button type="button" id="btn-eng-reject" onclick="handleEngineerReject()" class="py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition-colors flex items-center justify-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/></svg>
+                                <span>Reject / Return to Tech</span>
+                            </button>
+                            <button type="button" id="btn-eng-approve" onclick="handleEngineerApprove()" class="py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 shadow-sm transition-colors flex items-center justify-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+                                <span>Approve &amp; Close PM</span>
+                            </button>
+                        </div>
+                        <p id="stage2-helper-text" class="text-xs text-slate-500 text-center">Requires Maintenance Engineer login after Technician sign-off.</p>
+                    </div>
+
+                    <!-- Digital Stamp Display (Shown when approved & in Print) -->
+                    <div id="stage2-stamp" class="hidden rounded-xl bg-emerald-50 border border-emerald-200 p-3.5">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-800">Approved &amp; Closed By Engineer</span>
+                            <span class="text-[11px] font-mono font-bold text-emerald-800 bg-emerald-200/70 px-2 py-0.5 rounded">OFFICIAL APPROVAL</span>
+                        </div>
+                        <p id="stamp-eng-name" class="text-sm font-extrabold text-slate-900 mt-1">-</p>
+                        <p id="stamp-eng-meta" class="text-xs font-mono text-slate-600 mt-0.5">-</p>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-4 px-4 sm:px-6 lg:px-8 mt-auto no-print">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+            <p>PM Digitalization Checklist &bull; Offline-First Shop-Floor Ready (Zero Backend Required)</p>
+            <p class="font-mono">Data persisted locally via <span class="text-slate-700 font-semibold">localStorage</span> &bull; Export JSON/CSV for GitHub archiving</p>
+        </div>
+    </footer>
+
+    <!-- Application Logic (Vanilla JS) -->
+    <script>
+        // =========================================================================
+        // 1. CONFIGURABLE USERS (EDIT BADGE IDs, PINs & ROLES HERE)
+        // =========================================================================
+        const USERS = [
+            { badgeId: 'TECH-101', pin: '1111', name: 'Ahmad Faisal', role: 'technician', title: 'Maintenance Technician' },
+            { badgeId: 'TECH-102', pin: '2222', name: 'Daniel Lim', role: 'technician', title: 'Equipment Technician' },
+            { badgeId: 'ENG-201', pin: '8888', name: 'Huzni Effendy', role: 'engineer', title: 'Maintenance Engineer' },
+            { badgeId: 'ENG-202', pin: '9999', name: 'Sarah Tan', role: 'engineer', title: 'Senior Equipment Engineer' }
+        ];
+
+        const STORAGE_KEY = 'pm_digitalization_checklist_v2';
+        const SESSION_KEY = 'pm_digitalization_active_user_v2';
+
+        const CATEGORIES = [
+            { id: 'cat-1', title: '1. Safety & Lockout/Tagout (LOTO)' },
+            { id: 'cat-2', title: '2. Mechanical & Lubrication' },
+            { id: 'cat-3', title: '3. Electrical & Control Panel' },
+            { id: 'cat-4', title: '4. Pneumatic & Hydraulic Systems' },
+            { id: 'cat-5', title: '5. Sensors, Calibration & Final Functional Check' }
+        ];
+
+        // Equipment Presets (Includes KED Flux Cleaning, Reflow Oven, Stencil Cleaner, CNC)
+        const PRESETS = {
+            ked: {
+                metadata: {
+                    equipmentId: 'KED-FC-01',
+                    machineName: 'KED Flux Cleaning System AT-7000E',
+                    technicianName: '',
+                    inspectionDate: getTodayISO(),
+                    shift: 'Morning (06:00 - 14:00)',
+                    frequency: 'Monthly',
+                    overallRemarks: '',
+                    engineerNotes: ''
+                },
+                items: [
+                    { id: 'ked-101', categoryId: 'cat-1', task: 'Verify main power isolator LOTO and test Emergency Stop mushroom buttons', spec: 'Immediate pump & heater cutoff', status: 'pending', notes: '' },
+                    { id: 'ked-102', categoryId: 'cat-1', task: 'Inspect chemical exhaust scrubber ducting, damper & solvent vapor sensor', spec: 'Exhaust flow > 15 m/s; Zero leak', status: 'pending', notes: '' },
+                    { id: 'ked-201', categoryId: 'cat-2', task: 'Inspect wash & rinse spray manifold nozzles for clogging and rotation smoothness', spec: '100% nozzles clear; free spin', status: 'pending', notes: '' },
+                    { id: 'ked-202', categoryId: 'cat-2', task: 'Clean wash tank basket strainers and replace 5-micron chemical circulation filter', spec: 'Differential pressure < 0.4 bar', status: 'pending', notes: '' },
+                    { id: 'ked-203', categoryId: 'cat-2', task: 'Inspect conveyor mesh belt tension, drive sprockets, and door silicone gaskets', spec: 'No gasket swelling or fluid weep', status: 'pending', notes: '' },
+                    { id: 'ked-301', categoryId: 'cat-3', task: 'Inspect wash heater SSRs, over-temperature thermostat cutout, and main contactor', spec: 'Wash temp: 55°C +/- 2°C', status: 'pending', notes: '' },
+                    { id: 'ked-302', categoryId: 'cat-3', task: 'Check DI water resistivity meter & chemical concentration conductivity sensor', spec: 'DI Rinse > 1.0 MΩ·cm', status: 'pending', notes: '' },
+                    { id: 'ked-401', categoryId: 'cat-4', task: 'Check air-knife blow-off blower pressure and pneumatic valve manifold pressure', spec: 'Pneumatic: 5.5 - 6.0 bar', status: 'pending', notes: '' },
+                    { id: 'ked-402', categoryId: 'cat-4', task: 'Verify chemical dosing pump stroke rate and check tank high/low float switches', spec: 'Float interlocks verified', status: 'pending', notes: '' },
+                    { id: 'ked-501', categoryId: 'cat-5', task: 'Run dummy carrier board cycle and verify ionic contamination / cleanliness spec', spec: '< 1.56 µg/cm² NaCl equivalent', status: 'pending', notes: '' }
+                ]
+            },
+            reflow: {
+                metadata: {
+                    equipmentId: 'SMT-RF-02',
+                    machineName: 'Heller 1913 MK5 10-Zone Nitrogen Reflow Oven',
+                    technicianName: '',
+                    inspectionDate: getTodayISO(),
+                    shift: 'Morning (06:00 - 14:00)',
+                    frequency: 'Monthly',
+                    overallRemarks: '',
+                    engineerNotes: ''
+                },
+                items: [
+                    { id: 'rf-101', categoryId: 'cat-1', task: 'Verify hood lift safety struts, E-Stop buttons, and N2 low-oxygen room alarm', spec: 'Hood safety lock engaged', status: 'pending', notes: '' },
+                    { id: 'rf-201', categoryId: 'cat-2', task: 'Clean flux condenser traps, cooling zone heat exchangers, and exhaust plenums', spec: 'Zero flux residue buildup', status: 'pending', notes: '' },
+                    { id: 'rf-202', categoryId: 'cat-2', task: 'Lubricate edge-rail conveyor chain with high-temp synthetic oil and check width leadscrew', spec: 'Parallelism within +/- 0.15 mm', status: 'pending', notes: '' },
+                    { id: 'rf-301', categoryId: 'cat-3', task: 'Check all 10 top/bottom zone blower motor currents and heater thermocouple readings', spec: 'Zone temp stability +/- 1.0°C', status: 'pending', notes: '' },
+                    { id: 'rf-401', categoryId: 'cat-4', task: 'Check Nitrogen (N2) inlet supply pressure, flowmeters, and O2 analyzer sampling pump', spec: 'O2 level < 50 ppm in peak zone', status: 'pending', notes: '' },
+                    { id: 'rf-501', categoryId: 'cat-5', task: 'Run KIC thermal profiler board and verify conveyor speed encoder accuracy', spec: 'Speed error < +/- 0.5 cm/min', status: 'pending', notes: '' }
+                ]
+            },
+            stencil: {
+                metadata: {
+                    equipmentId: 'SMT-SC-01',
+                    machineName: 'Ultrasonic & Spray Stencil Cleaning System',
+                    technicianName: '',
+                    inspectionDate: getTodayISO(),
+                    shift: 'Morning (06:00 - 14:00)',
+                    frequency: 'Weekly',
+                    overallRemarks: '',
+                    engineerNotes: ''
+                },
+                items: [
+                    { id: 'sc-101', categoryId: 'cat-1', task: 'Check chamber lid magnetic interlock and grounding strap continuity', spec: 'Resistance < 1.0 Ω to ground', status: 'pending', notes: '' },
+                    { id: 'sc-201', categoryId: 'cat-2', task: 'Inspect ultrasonic transducer tank walls for cavitation pitting and clean sump filter', spec: 'Clean sump; 0.2 µm filter OK', status: 'pending', notes: '' },
+                    { id: 'sc-301', categoryId: 'cat-3', task: 'Verify ultrasonic generator frequency sweep and drying heater air temperature', spec: '40 kHz locked; Dry temp 45°C', status: 'pending', notes: '' },
+                    { id: 'sc-401', categoryId: 'cat-4', task: 'Inspect pneumatic diaphragm pump strokes and air-knife drying manifold', spec: 'Air supply: 5.5 bar', status: 'pending', notes: '' },
+                    { id: 'sc-501', categoryId: 'cat-5', task: 'Inspect cleaned test stencil apertures under 20x microscope for solder paste residue', spec: '100% aperture openings clear', status: 'pending', notes: '' }
+                ]
+            },
+            cnc: {
+                metadata: {
+                    equipmentId: 'CNC-5AX-01',
+                    machineName: 'DMG Mori DMU 50 5-Axis Milling Center',
+                    technicianName: '',
+                    inspectionDate: getTodayISO(),
+                    shift: 'Morning (06:00 - 14:00)',
+                    frequency: 'Monthly',
+                    overallRemarks: '',
+                    engineerNotes: ''
+                },
+                items: [
+                    { id: 'item-101', categoryId: 'cat-1', task: 'Verify main disconnect LOTO point and test Emergency Stop (E-Stop) circuit response', spec: 'Immediate power drop < 0.2s', status: 'pending', notes: '' },
+                    { id: 'item-102', categoryId: 'cat-1', task: 'Inspect safety interlock switches on operator sliding doors and polycarbonate window', spec: 'No cracks; spindle stops on open', status: 'pending', notes: '' },
+                    { id: 'item-201', categoryId: 'cat-2', task: 'Check automatic way-lube reservoir level and verify distributor block pulse', spec: 'Level > 50%; ISO VG 68 oil', status: 'pending', notes: '' },
+                    { id: 'item-202', categoryId: 'cat-2', task: 'Inspect spindle taper (HSK-A63) cleanliness and drawbar clamping force', spec: 'Clamping force: 18.0 - 20.0 kN', status: 'pending', notes: '' },
+                    { id: 'item-301', categoryId: 'cat-3', task: 'Check main electrical cabinet enclosure cooler / heat exchanger filter & temperature', spec: 'Cabinet temp: 22°C - 32°C', status: 'pending', notes: '' },
+                    { id: 'item-401', categoryId: 'cat-4', task: 'Check main pneumatic FRL air pressure gauge and drain auto-condensate bowl', spec: 'Target: 5.5 - 6.5 bar', status: 'pending', notes: '' },
+                    { id: 'item-501', categoryId: 'cat-5', task: 'Run spindle warm-up cycle and measure vibration velocity at front bearing', spec: 'Vibration < 1.2 mm/s RMS', status: 'pending', notes: '' }
+                ]
+            }
+        };
+
+        // Active application state including sequential sign-off workflow
+        let appState = {
+            metadata: {},
+            items: [],
+            signOff: {
+                techSigned: false,
+                techName: '',
+                techBadge: '',
+                techRole: '',
+                techTimestamp: '',
+                engApproved: false,
+                engName: '',
+                engBadge: '',
+                engRole: '',
+                engTimestamp: '',
+                rejectionReason: '',
+                rejectedBy: '',
+                rejectedAt: ''
+            },
+            currentFilter: 'all'
+        };
+
+        let currentUser = null;
+
+        // =========================================================================
+        // 2. INITIALIZATION, AUTHENTICATION & STORAGE PERSISTENCE
+        // =========================================================================
+        function getTodayISO() {
+            const now = new Date();
+            const offset = now.getTimezoneOffset();
+            const localDate = new Date(now.getTime() - (offset * 60 * 1000));
+            return localDate.toISOString().split('T')[0];
+        }
+
+        function formatTimestamp(dateObj = new Date()) {
+            return dateObj.toLocaleString('en-GB', {
+                year: 'numeric',
+                month: 'short',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: false
+            });
+        }
+
+        function defaultSignOffState() {
+            return {
+                techSigned: false,
+                techName: '',
+                techBadge: '',
+                techRole: '',
+                techTimestamp: '',
+                engApproved: false,
+                engName: '',
+                engBadge: '',
+                engRole: '',
+                engTimestamp: '',
+                rejectionReason: '',
+                rejectedBy: '',
+                rejectedAt: ''
+            };
+        }
+
+        function initApp() {
+            try {
+                const savedData = localStorage.getItem(STORAGE_KEY);
+                if (savedData) {
+                    const parsed = JSON.parse(savedData);
+                    if (parsed && parsed.metadata && Array.isArray(parsed.items)) {
+                        appState.metadata = parsed.metadata;
+                        appState.items = parsed.items;
+                        appState.signOff = { ...defaultSignOffState(), ...(parsed.signOff || {}) };
+                    } else {
+                        loadDefaultPreset();
+                    }
+                } else {
+                    loadDefaultPreset();
+                }
+
+                // Restore active session if logged in
+                const savedSession = localStorage.getItem(SESSION_KEY);
+                if (savedSession) {
+                    const userObj = JSON.parse(savedSession);
+                    if (userObj && userObj.badgeId) {
+                        currentUser = userObj;
+                    }
+                }
+            } catch (err) {
+                console.error('Failed to read localStorage:', err);
+                loadDefaultPreset();
+            }
+
+            populateCategoryDropdown();
+            bindMetadataInputs();
+            updateAuthUI();
+            renderAll();
+        }
+
+        function loadDefaultPreset() {
+            const defaultClone = JSON.parse(JSON.stringify(PRESETS.ked));
+            appState.metadata = defaultClone.metadata;
+            appState.items = defaultClone.items;
+            appState.signOff = defaultSignOffState();
+            saveState();
+        }
+
+        function saveState() {
+            try {
+                const payload = {
+                    metadata: appState.metadata,
+                    items: appState.items,
+                    signOff: appState.signOff,
+                    lastUpdated: new Date().toISOString()
+                };
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+            } catch (err) {
+                console.error('Failed to save to localStorage:', err);
+                showToast('Warning: Browser storage quota exceeded. Export JSON to save work.', 'error');
+            }
+        }
+
+        // Login Gate Handlers
+        function quickFillLogin(badge, pin) {
+            document.getElementById('login-badge').value = badge;
+            document.getElementById('login-pin').value = pin;
+            document.getElementById('login-error').classList.add('hidden');
+        }
+
+        document.getElementById('login-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const badgeInput = document.getElementById('login-badge').value.trim().toUpperCase();
+            const pinInput = document.getElementById('login-pin').value.trim();
+            const errorBox = document.getElementById('login-error');
+
+            const matchedUser = USERS.find(u => u.badgeId.toUpperCase() === badgeInput && u.pin === pinInput);
+            if (!matchedUser) {
+                errorBox.classList.remove('hidden');
+                return;
+            }
+
+            errorBox.classList.add('hidden');
+            currentUser = matchedUser;
+            localStorage.setItem(SESSION_KEY, JSON.stringify(currentUser));
+
+            // Auto-populate Technician Name if a Technician logs in and field is blank
+            if (currentUser.role === 'technician' && !appState.signOff.techSigned && !appState.metadata.technicianName) {
+                appState.metadata.technicianName = `${currentUser.name} (${currentUser.badgeId})`;
+                saveState();
+                bindMetadataInputs();
+            }
+
+            document.getElementById('login-form').reset();
+            updateAuthUI();
+            renderAll();
+            showToast(`Logged in as ${currentUser.name} (${currentUser.title})`, 'success');
+        });
+
+        function logoutUser() {
+            currentUser = null;
+            localStorage.removeItem(SESSION_KEY);
+            updateAuthUI();
+            showToast('Logged out. Checklist state remains saved locally.', 'info');
+        }
+
+        function updateAuthUI() {
+            const gate = document.getElementById('login-gate');
+            const userBar = document.getElementById('active-user-bar');
+
+            if (!currentUser) {
+                gate.classList.remove('hidden');
+                userBar.classList.add('hidden');
+                userBar.classList.remove('flex');
+                return;
+            }
+
+            gate.classList.add('hidden');
+            userBar.classList.remove('hidden');
+            userBar.classList.add('flex');
+
+            const isEng = currentUser.role === 'engineer';
+            document.getElementById('header-user-name').textContent = currentUser.name;
+            document.getElementById('header-user-badge').textContent = `${currentUser.badgeId} • ${currentUser.title}`;
+
+            const roleBadge = document.getElementById('header-user-role');
+            const avatarDot = document.getElementById('user-avatar-dot');
+
+            if (isEng) {
+                roleBadge.textContent = 'ENGINEER';
+                roleBadge.className = 'text-[10px] font-mono font-bold uppercase px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30';
+                avatarDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400';
+            } else {
+                roleBadge.textContent = 'TECHNICIAN';
+                roleBadge.className = 'text-[10px] font-mono font-bold uppercase px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/30';
+                avatarDot.className = 'w-2.5 h-2.5 rounded-full bg-sky-400';
+            }
+        }
+
+        // Permission helpers
+        function canTechnicianEdit() {
+            return currentUser && currentUser.role === 'technician' && !appState.signOff.techSigned && !appState.signOff.engApproved;
+        }
+
+        function canEngineerVerify() {
+            return currentUser && currentUser.role === 'engineer' && appState.signOff.techSigned && !appState.signOff.engApproved;
+        }
+
+        // =========================================================================
+        // 3. METADATA BINDING & RENDERING
+        // =========================================================================
+        function bindMetadataInputs() {
+            const metaElements = document.querySelectorAll('[data-meta]');
+            metaElements.forEach(el => {
+                const key = el.getAttribute('data-meta');
+                el.value = appState.metadata[key] || '';
+
+                if (!el.dataset.bound) {
+                    el.addEventListener('input', (e) => {
+                        appState.metadata[key] = e.target.value;
+                        saveState();
+                        updateDocBadge();
+                    });
+                    el.dataset.bound = 'true';
+                }
+            });
+            updateDocBadge();
+        }
+
+        function updateDocBadge() {
+            const eqId = (appState.metadata.equipmentId || 'UNASSIGNED').trim().toUpperCase();
+            const freq = (appState.metadata.frequency || 'PM').trim().toUpperCase();
+            document.getElementById('doc-ref-badge').textContent = `${eqId} • ${freq}`;
+        }
+
+        // =========================================================================
+        // 4. CHECKLIST RENDERING, ROLE ACCESS & DUAL SIGN-OFF UI
+        // =========================================================================
+        function renderAll() {
+            updateKPIs();
+            updateRoleAndWorkflowUI();
+            renderChecklist();
+        }
+
+        function updateKPIs() {
+            const total = appState.items.length;
+            let passCount = 0;
+            let failCount = 0;
+            let naCount = 0;
+            let pendingCount = 0;
+
+            appState.items.forEach(item => {
+                if (item.status === 'pass') passCount++;
+                else if (item.status === 'fail') failCount++;
+                else if (item.status === 'na') naCount++;
+                else pendingCount++;
+            });
+
+            const completed = passCount + failCount + naCount;
+            const percentage = total > 0 ? Math.round((completed / total) * 100) : 0;
+
+            document.getElementById('count-pass').textContent = passCount;
+            document.getElementById('count-fail').textContent = failCount;
+            document.getElementById('count-na').textContent = naCount;
+            document.getElementById('count-pending').textContent = pendingCount;
+
+            document.getElementById('progress-badge').textContent = `${completed} / ${total} Completed - ${percentage}%`;
+            document.getElementById('progress-bar-fill').style.width = `${percentage}%`;
+        }
+
+        function updateRoleAndWorkflowUI() {
+            const techEditable = canTechnicianEdit();
+            const engVerifiable = canEngineerVerify();
+            const isEng = currentUser && currentUser.role === 'engineer';
+            const isTech = currentUser && currentUser.role === 'technician';
+
+            // 1. Top Header Workflow Status Pill
+            const statusPill = document.getElementById('workflow-status-pill');
+            if (appState.signOff.engApproved) {
+                statusPill.textContent = 'APPROVED & CLOSED';
+                statusPill.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+            } else if (appState.signOff.techSigned) {
+                statusPill.textContent = 'Stage 2: Awaiting Engineer Verification';
+                statusPill.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/40';
+            } else {
+                statusPill.textContent = 'Stage 1: Technician Execution';
+                statusPill.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold bg-sky-500/20 text-sky-300 border border-sky-500/30';
+            }
+
+            // 2. Role Context Banner
+            const banner = document.getElementById('role-banner');
+            banner.classList.add('hidden');
+            if (currentUser) {
+                if (appState.signOff.engApproved) {
+                    banner.className = 'rounded-2xl p-4 border border-emerald-300 bg-emerald-50 text-emerald-900 flex items-center gap-3 no-print';
+                    banner.innerHTML = `<svg class="w-5 h-5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        <div class="text-xs sm:text-sm"><strong>PM Record Closed &amp; Locked:</strong> Verified and approved by <strong>${escapeHTML(appState.signOff.engName)}</strong> (${escapeHTML(appState.signOff.engBadge)}). Click <em>New / Reset Checklist</em> to start a new PM cycle.</div>`;
+                    banner.classList.remove('hidden');
+                } else if (isEng && !appState.signOff.techSigned) {
+                    banner.className = 'rounded-2xl p-4 border border-amber-300 bg-amber-50 text-amber-900 flex items-center gap-3 no-print';
+                    banner.innerHTML = `<svg class="w-5 h-5 text-amber-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                        <div class="text-xs sm:text-sm"><strong>Engineer Review Mode (Read-Only):</strong> Stage 1 is still in progress by a Technician. Switch to a Technician account to execute checkpoints and sign off before Engineer verification unlocks.</div>`;
+                    banner.classList.remove('hidden');
+                } else if (isTech && appState.signOff.techSigned) {
+                    banner.className = 'rounded-2xl p-4 border border-sky-300 bg-sky-50 text-sky-900 flex items-center gap-3 no-print';
+                    banner.innerHTML = `<svg class="w-5 h-5 text-sky-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        <div class="text-xs sm:text-sm"><strong>Submitted for Engineer Verification:</strong> Your Stage 1 sign-off is locked. Click <strong>Switch User</strong> in the top bar so an Engineer can log in and approve.</div>`;
+                    banner.classList.remove('hidden');
+                }
+            }
+
+            // 3. Enable/Disable Metadata & Add Checkpoint Button based on Stage 1 editability
+            const techMetaKeys = ['equipmentId', 'machineName', 'technicianName', 'inspectionDate', 'shift', 'frequency', 'overallRemarks'];
+            techMetaKeys.forEach(key => {
+                const el = document.querySelector(`[data-meta="${key}"]`);
+                if (el) el.disabled = !techEditable;
+            });
+            document.getElementById('btn-add-checkpoint').disabled = !techEditable;
+
+            // 4. Stage 1 Card State
+            const stage1Badge = document.getElementById('stage1-badge');
+            const stage1ActionArea = document.getElementById('stage1-action-area');
+            const stage1Stamp = document.getElementById('stage1-stamp');
+            const rejectionBox = document.getElementById('stage1-rejection-box');
+
+            if (appState.signOff.rejectionReason && !appState.signOff.techSigned) {
+                rejectionBox.classList.remove('hidden');
+                document.getElementById('stage1-rejection-text').textContent = `"${appState.signOff.rejectionReason}" — Returned by ${appState.signOff.rejectedBy} at ${appState.signOff.rejectedAt}`;
+            } else {
+                rejectionBox.classList.add('hidden');
+            }
+
+            if (appState.signOff.techSigned) {
+                stage1Badge.textContent = 'SIGNED OFF';
+                stage1Badge.className = 'px-2.5 py-1 rounded-full text-xs font-mono font-bold bg-emerald-100 text-emerald-800';
+                stage1ActionArea.classList.add('hidden');
+                stage1Stamp.classList.remove('hidden');
+                document.getElementById('stamp-tech-name').textContent = `${appState.signOff.techName} (${appState.signOff.techBadge})`;
+                document.getElementById('stamp-tech-meta').textContent = `${appState.signOff.techRole} • Signed: ${appState.signOff.techTimestamp}`;
+            } else {
+                stage1Badge.textContent = 'PENDING';
+                stage1Badge.className = 'px-2.5 py-1 rounded-full text-xs font-mono font-bold bg-amber-100 text-amber-800';
+                stage1ActionArea.classList.remove('hidden');
+                stage1Stamp.classList.add('hidden');
+
+                const pendingCount = appState.items.filter(i => i.status === 'pending').length;
+                const techBtn = document.getElementById('btn-tech-signoff');
+                const techHelper = document.getElementById('stage1-helper-text');
+
+                if (!isTech) {
+                    techBtn.disabled = true;
+                    techHelper.textContent = 'Only a logged-in Technician can submit Stage 1 sign-off.';
+                } else if (pendingCount > 0) {
+                    techBtn.disabled = true;
+                    techHelper.textContent = `${pendingCount} checkpoint(s) still Pending. Evaluate all items to enable sign-off.`;
+                } else {
+                    techBtn.disabled = false;
+                    techHelper.textContent = 'All checkpoints evaluated. Ready for digital Technician signature.';
+                }
+            }
+
+            // 5. Stage 2 Card State (Engineer Verification)
+            const stage2Badge = document.getElementById('stage2-badge');
+            const stage2LockBanner = document.getElementById('stage2-lock-banner');
+            const stage2ActionArea = document.getElementById('stage2-action-area');
+            const stage2Stamp = document.getElementById('stage2-stamp');
+            const engNotesInput = document.getElementById('meta-engineer-notes');
+
+            engNotesInput.disabled = !engVerifiable;
+
+            if (appState.signOff.engApproved) {
+                stage2Badge.textContent = 'APPROVED & LOCKED';
+                stage2Badge.className = 'px-2.5 py-1 rounded-full text-xs font-mono font-bold bg-emerald-100 text-emerald-800';
+                stage2LockBanner.classList.add('hidden');
+                stage2ActionArea.classList.add('hidden');
+                stage2Stamp.classList.remove('hidden');
+                document.getElementById('stamp-eng-name').textContent = `${appState.signOff.engName} (${appState.signOff.engBadge})`;
+                document.getElementById('stamp-eng-meta').textContent = `${appState.signOff.engRole} • Approved: ${appState.signOff.engTimestamp}`;
+            } else if (!appState.signOff.techSigned) {
+                // Strictly locked until Technician signs off
+                stage2Badge.textContent = 'LOCKED';
+                stage2Badge.className = 'px-2.5 py-1 rounded-full text-xs font-mono font-bold bg-slate-200 text-slate-700';
+                stage2LockBanner.classList.remove('hidden');
+                document.getElementById('stage2-lock-title').textContent = 'Locked: Awaiting Technician Completion & Sign-Off';
+                document.getElementById('stage2-lock-desc').textContent = 'Stage 2 unlocks automatically once Stage 1 Technician sign-off is submitted.';
+                stage2ActionArea.classList.remove('hidden');
+                stage2Stamp.classList.add('hidden');
+                document.getElementById('btn-eng-reject').disabled = true;
+                document.getElementById('btn-eng-approve').disabled = true;
+                document.getElementById('stage2-helper-text').textContent = 'Locked until Technician completes Stage 1.';
+            } else {
+                // Technician has signed off -> Ready for Engineer
+                stage2Badge.textContent = 'READY FOR REVIEW';
+                stage2Badge.className = 'px-2.5 py-1 rounded-full text-xs font-mono font-bold bg-amber-100 text-amber-800';
+                stage2ActionArea.classList.remove('hidden');
+                stage2Stamp.classList.add('hidden');
+
+                if (isEng) {
+                    stage2LockBanner.classList.add('hidden');
+                    document.getElementById('btn-eng-reject').disabled = false;
+                    document.getElementById('btn-eng-approve').disabled = false;
+                    document.getElementById('stage2-helper-text').textContent = 'Review entries above, then Approve or Return to Technician.';
+                } else {
+                    stage2LockBanner.classList.remove('hidden');
+                    document.getElementById('stage2-lock-title').textContent = 'Submitted for Engineer Verification';
+                    document.getElementById('stage2-lock-desc').textContent = 'Log in as an Engineer (via Switch User) to approve or return this PM.';
+                    document.getElementById('btn-eng-reject').disabled = true;
+                    document.getElementById('btn-eng-approve').disabled = true;
+                    document.getElementById('stage2-helper-text').textContent = 'Engineer credentials required to unlock approval.';
+                }
+            }
+        }
+
+        // =========================================================================
+        // 5. SEQUENTIAL SIGN-OFF HANDLERS (STAGE 1 & STAGE 2)
+        // =========================================================================
+        function handleTechnicianSignOff() {
+            if (!canTechnicianEdit()) return;
+
+            const pendingCount = appState.items.filter(i => i.status === 'pending').length;
+            if (pendingCount > 0) {
+                showToast(`Cannot sign off: ${pendingCount} item(s) are still Pending.`, 'error');
+                return;
+            }
+
+            // Require notes on any failed checkpoint
+            const failedWithoutNotes = appState.items.filter(i => i.status === 'fail' && !(i.notes || '').trim());
+            if (failedWithoutNotes.length > 0) {
+                showToast(`Please enter defect notes for all ${failedWithoutNotes.length} Failed item(s) before signing off.`, 'error');
+                return;
+            }
+
+            showConfirmModal(
+                'Confirm Technician Sign-Off',
+                `Sign off as ${currentUser.name} (${currentUser.badgeId}) and submit this PM checklist for Engineer verification?`,
+                () => {
+                    if (!appState.metadata.technicianName) {
+                        appState.metadata.technicianName = `${currentUser.name} (${currentUser.badgeId})`;
+                        bindMetadataInputs();
+                    }
+                    appState.signOff.techSigned = true;
+                    appState.signOff.techName = currentUser.name;
+                    appState.signOff.techBadge = currentUser.badgeId;
+                    appState.signOff.techRole = currentUser.title;
+                    appState.signOff.techTimestamp = formatTimestamp();
+                    appState.signOff.rejectionReason = '';
+                    saveState();
+                    renderAll();
+                    showToast('Stage 1 Technician Sign-Off recorded. Ready for Engineer review.', 'success');
+                }
+            );
+        }
+
+        function handleEngineerApprove() {
+            if (!canEngineerVerify()) return;
+
+            showConfirmModal(
+                'Approve & Close Preventive Maintenance',
+                `Approve and digitally seal this PM record as ${currentUser.name} (${currentUser.badgeId})? Once approved, the checklist becomes read-only.`,
+                () => {
+                    appState.signOff.engApproved = true;
+                    appState.signOff.engName = currentUser.name;
+                    appState.signOff.engBadge = currentUser.badgeId;
+                    appState.signOff.engRole = currentUser.title;
+                    appState.signOff.engTimestamp = formatTimestamp();
+                    saveState();
+                    renderAll();
+                    showToast('PM Checklist officially approved and closed by Engineer.', 'success');
+                }
+            );
+        }
+
+        function handleEngineerReject() {
+            if (!canEngineerVerify()) return;
+
+            const reason = (appState.metadata.engineerNotes || '').trim();
+            if (!reason) {
+                showToast('Please enter a rejection reason in "Engineer Verification Notes" before returning to Technician.', 'error');
+                document.getElementById('meta-engineer-notes').focus();
+                return;
+            }
+
+            showConfirmModal(
+                'Return PM to Technician',
+                'This will unlock Stage 1 so the Technician can re-inspect and correct the flagged items. Proceed?',
+                () => {
+                    appState.signOff.techSigned = false;
+                    appState.signOff.techTimestamp = '';
+                    appState.signOff.rejectionReason = reason;
+                    appState.signOff.rejectedBy = `${currentUser.name} (${currentUser.badgeId})`;
+                    appState.signOff.rejectedAt = formatTimestamp();
+                    saveState();
+                    renderAll();
+                    showToast('PM returned to Technician with Engineer feedback.', 'info');
+                }
+            );
+        }
+
+        function setFilter(filterType) {
+            appState.currentFilter = filterType;
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                const isSelected = btn.getAttribute('data-filter') === filterType;
+                if (isSelected) {
+                    btn.className = 'filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white transition-colors';
+                } else {
+                    btn.className = 'filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors';
+                }
+            });
+            renderChecklist();
+        }
+
+        function renderChecklist() {
+            const container = document.getElementById('checklist-container');
+            container.innerHTML = '';
+            const editable = canTechnicianEdit();
+
+            CATEGORIES.forEach(category => {
+                const categoryItems = appState.items.filter(item => item.categoryId === category.id);
+                const visibleItems = categoryItems.filter(item => {
+                    if (appState.currentFilter === 'all') return true;
+                    return item.status === appState.currentFilter;
+                });
+
+                if (visibleItems.length === 0 && appState.currentFilter !== 'all') {
+                    return;
+                }
+
+                const catCompleted = categoryItems.filter(i => i.status !== 'pending').length;
+                const catTotal = categoryItems.length;
+
+                const sectionEl = document.createElement('section');
+                sectionEl.className = 'bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden print-shadow-none print-break-inside-avoid';
+
+                const headerHTML = `
+                    <div class="bg-slate-800 text-white px-5 py-3.5 flex items-center justify-between">
+                        <h3 class="text-sm sm:text-base font-bold tracking-wide">${escapeHTML(category.title)}</h3>
+                        <span class="text-xs font-mono font-semibold px-2.5 py-1 rounded-lg bg-slate-700 text-slate-200">
+                            ${catCompleted} / ${catTotal} Checked
+                        </span>
+                    </div>
+                `;
+
+                let itemsHTML = '';
+                if (visibleItems.length === 0) {
+                    itemsHTML = `
+                        <div class="p-6 text-center text-sm text-slate-400">
+                            No checkpoints in this category.
+                        </div>
+                    `;
+                } else {
+                    itemsHTML = `<div class="divide-y divide-slate-200">`;
+                    visibleItems.forEach((item, idx) => {
+                        const isFail = item.status === 'fail';
+                        const isPass = item.status === 'pass';
+                        const isNA = item.status === 'na';
+
+                        let rowBg = 'bg-white hover:bg-slate-50/70';
+                        if (isFail) rowBg = 'bg-rose-50/60';
+                        else if (isPass) rowBg = 'bg-emerald-50/25';
+
+                        const noteInputClasses = isFail
+                            ? 'border-rose-400 bg-rose-50 text-rose-950 placeholder-rose-400 focus:border-rose-600 focus:ring-rose-500/20 font-medium'
+                            : 'border-slate-300 bg-slate-50 text-slate-800 placeholder-slate-400 focus:border-orange-500 focus:bg-white focus:ring-orange-500/20';
+
+                        const printStatusLabel = {
+                            pass: '<span class="inline-block px-2.5 py-1 rounded text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 status-badge-print">PASS</span>',
+                            fail: '<span class="inline-block px-2.5 py-1 rounded text-xs font-bold bg-rose-100 text-rose-800 border border-rose-300 status-badge-print">FAIL / ISSUE</span>',
+                            na: '<span class="inline-block px-2.5 py-1 rounded text-xs font-bold bg-slate-200 text-slate-700 border border-slate-300 status-badge-print">N/A</span>',
+                            pending: '<span class="inline-block px-2.5 py-1 rounded text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300 status-badge-print">PENDING</span>'
+                        }[item.status || 'pending'];
+
+                        const disabledAttr = editable ? '' : 'disabled';
+
+                        itemsHTML += `
+                            <div class="p-4 sm:p-5 transition-colors ${rowBg} print-break-inside-avoid">
+                                <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
+                                    
+                                    <!-- Task Description & Spec -->
+                                    <div class="flex-1 min-w-0">
+                                        <div class="flex items-start gap-2.5">
+                                            <span class="inline-flex items-center justify-center w-6 h-6 rounded-md bg-slate-100 text-slate-600 font-mono text-xs font-bold shrink-0 mt-0.5 border border-slate-200">
+                                                ${idx + 1}
+                                            </span>
+                                            <div class="flex-1">
+                                                <p class="text-sm sm:text-base font-semibold text-slate-900 leading-snug">
+                                                    ${escapeHTML(item.task)}
+                                                </p>
+                                                ${item.spec ? `
+                                                    <div class="mt-1.5 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-xs font-mono text-slate-600">
+                                                        <svg class="w-3.5 h-3.5 text-orange-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                                        <span>${escapeHTML(item.spec)}</span>
+                                                    </div>
+                                                ` : ''}
+                                            </div>
+                                        </div>
+
+                                        <!-- Inline Technician Notes / Measured Value Input -->
+                                        <div class="mt-3 sm:pl-8">
+                                            <input 
+                                                type="text" 
+                                                ${disabledAttr}
+                                                value="${escapeHTML(item.notes || '')}" 
+                                                onchange="updateItemNotes('${item.id}', this.value)"
+                                                oninput="updateItemNotes('${item.id}', this.value)"
+                                                placeholder="${isFail ? 'REQUIRED: Describe defect, measured reading, or corrective action...' : 'Add technician notes or measured reading (optional)...'}"
+                                                class="w-full rounded-xl border px-3.5 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 transition-all disabled:opacity-75 disabled:cursor-not-allowed ${noteInputClasses}"
+                                            >
+                                        </div>
+                                    </div>
+
+                                    <!-- Status Selector Buttons + Delete -->
+                                    <div class="flex items-center justify-between sm:justify-end gap-2 shrink-0 sm:pl-8 lg:pl-0">
+                                        <!-- Screen Interactive Buttons -->
+                                        <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200 no-print ${!editable ? 'opacity-75' : ''}" role="group" aria-label="Inspection Status">
+                                            <button type="button" ${disabledAttr} onclick="setItemStatus('${item.id}', 'pass')" class="px-3 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-1 disabled:cursor-not-allowed ${isPass ? 'bg-emerald-600 text-white shadow-sm' : 'text-slate-600 hover:text-emerald-700 hover:bg-white/60'}">
+                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                                                Pass
+                                            </button>
+                                            <button type="button" ${disabledAttr} onclick="setItemStatus('${item.id}', 'fail')" class="px-3 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-1 disabled:cursor-not-allowed ${isFail ? 'bg-rose-600 text-white shadow-sm' : 'text-slate-600 hover:text-rose-700 hover:bg-white/60'}">
+                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/></svg>
+                                                Fail
+                                            </button>
+                                            <button type="button" ${disabledAttr} onclick="setItemStatus('${item.id}', 'na')" class="px-3 py-2 rounded-lg text-xs font-bold transition-all disabled:cursor-not-allowed ${isNA ? 'bg-slate-600 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'}">
+                                                N/A
+                                            </button>
+                                        </div>
+
+                                        <!-- Print Static Badge -->
+                                        <div class="hidden print-only">
+                                            ${printStatusLabel}
+                                        </div>
+
+                                        <!-- Delete Checkpoint Button (Only when Technician is actively editing) -->
+                                        ${editable ? `
+                                            <button type="button" onclick="confirmDeleteItem('${item.id}')" title="Delete Checkpoint" class="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors no-print">
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                                            </button>
+                                        ` : ''}
+                                    </div>
+
+                                </div>
+                            </div>
+                        `;
+                    });
+                    itemsHTML += `</div>`;
+                }
+
+                sectionEl.innerHTML = headerHTML + itemsHTML;
+                container.appendChild(sectionEl);
+            });
+        }
+
+        // =========================================================================
+        // 6. ITEM INTERACTIONS (STATUS, NOTES, ADD, DELETE, RESET, PRESETS)
+        // =========================================================================
+        function setItemStatus(itemId, newStatus) {
+            if (!canTechnicianEdit()) return;
+            const item = appState.items.find(i => i.id === itemId);
+            if (!item) return;
+
+            item.status = (item.status === newStatus) ? 'pending' : newStatus;
+            saveState();
+            renderAll();
+        }
+
+        function updateItemNotes(itemId, text) {
+            if (!canTechnicianEdit()) return;
+            const item = appState.items.find(i => i.id === itemId);
+            if (!item) return;
+            item.notes = text;
+            saveState();
+        }
+
+        function populateCategoryDropdown() {
+            const select = document.getElementById('new-item-category');
+            select.innerHTML = CATEGORIES.map(c => `<option value="${c.id}">${escapeHTML(c.title)}</option>`).join('');
+        }
+
+        function openAddItemModal() {
+            if (!canTechnicianEdit()) return;
+            document.getElementById('add-item-form').reset();
+            const modal = document.getElementById('add-item-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.getElementById('new-item-task').focus();
+        }
+
+        function closeAddItemModal() {
+            const modal = document.getElementById('add-item-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        document.getElementById('add-item-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            if (!canTechnicianEdit()) return;
+            const categoryId = document.getElementById('new-item-category').value;
+            const task = document.getElementById('new-item-task').value.trim();
+            const spec = document.getElementById('new-item-spec').value.trim();
+
+            if (!task) return;
+
+            const newItem = {
+                id: 'item-' + Date.now(),
+                categoryId,
+                task,
+                spec,
+                status: 'pending',
+                notes: ''
+            };
+
+            appState.items.push(newItem);
+            saveState();
+            closeAddItemModal();
+            renderAll();
+            showToast('New inspection checkpoint added.', 'success');
+        });
+
+        function confirmDeleteItem(itemId) {
+            if (!canTechnicianEdit()) return;
+            showConfirmModal(
+                'Delete Checkpoint',
+                'Are you sure you want to remove this inspection item from the checklist?',
+                () => {
+                    appState.items = appState.items.filter(i => i.id !== itemId);
+                    saveState();
+                    renderAll();
+                    showToast('Checkpoint removed.', 'info');
+                }
+            );
+        }
+
+        function confirmResetChecklist() {
+            showConfirmModal(
+                'Start New / Reset Checklist',
+                'This will reset all checkpoint statuses to Pending, clear remarks, and unlock both Stage 1 & Stage 2 sign-off stamps for a new PM cycle. Continue?',
+                () => {
+                    appState.items.forEach(item => {
+                        item.status = 'pending';
+                        item.notes = '';
+                    });
+                    appState.metadata.overallRemarks = '';
+                    appState.metadata.engineerNotes = '';
+                    appState.metadata.inspectionDate = getTodayISO();
+                    appState.metadata.technicianName = (currentUser && currentUser.role === 'technician')
+                        ? `${currentUser.name} (${currentUser.badgeId})`
+                        : '';
+                    appState.signOff = defaultSignOffState();
+                    saveState();
+                    bindMetadataInputs();
+                    renderAll();
+                    showToast('Checklist reset for a new PM execution cycle.', 'info');
+                }
+            );
+        }
+
+        function handlePresetSelect(presetKey) {
+            const selector = document.getElementById('preset-selector');
+            if (!presetKey || !PRESETS[presetKey]) return;
+
+            showConfirmModal(
+                'Load Equipment Preset',
+                'Loading a new equipment preset will replace your current checklist items, metadata, and reset sign-offs. Export JSON first if you wish to keep current data. Proceed?',
+                () => {
+                    const cloned = JSON.parse(JSON.stringify(PRESETS[presetKey]));
+                    appState.metadata = cloned.metadata;
+                    if (currentUser && currentUser.role === 'technician') {
+                        appState.metadata.technicianName = `${currentUser.name} (${currentUser.badgeId})`;
+                    }
+                    appState.items = cloned.items;
+                    appState.signOff = defaultSignOffState();
+                    appState.currentFilter = 'all';
+                    saveState();
+                    bindMetadataInputs();
+                    setFilter('all');
+                    showToast(`Loaded template: ${cloned.metadata.machineName}`, 'success');
+                    selector.value = '';
+                },
+                () => {
+                    selector.value = '';
+                }
+            );
+        }
+
+        // =========================================================================
+        // 7. JSON & CSV EXPORT / IMPORT (GITHUB PAGES WORKFLOW)
+        // =========================================================================
+        function exportJSON() {
+            try {
+                const exportPayload = {
+                    schemaVersion: '2.0',
+                    exportedAt: new Date().toISOString(),
+                    metadata: appState.metadata,
+                    signOff: appState.signOff,
+                    summary: {
+                        total: appState.items.length,
+                        pass: appState.items.filter(i => i.status === 'pass').length,
+                        fail: appState.items.filter(i => i.status === 'fail').length,
+                        na: appState.items.filter(i => i.status === 'na').length,
+                        pending: appState.items.filter(i => i.status === 'pending').length
+                    },
+                    items: appState.items
+                };
+
+                const eqSlug = (appState.metadata.equipmentId || 'equipment').replace(/[^a-z0-9_-]/gi, '_').toLowerCase();
+                const dateSlug = appState.metadata.inspectionDate || getTodayISO();
+                const filename = `pm-checklist_${eqSlug}_${dateSlug}.json`;
+
+                const blob = new Blob([JSON.stringify(exportPayload, null, 2)], { type: 'application/json' });
+                triggerDownload(blob, filename);
+                showToast(`Exported ${filename} for GitHub / archival.`, 'success');
+            } catch (err) {
+                console.error('Export JSON failed:', err);
+                showToast('Failed to export JSON file.', 'error');
+            }
+        }
+
+        function importJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (!parsed || !parsed.metadata || !Array.isArray(parsed.items)) {
+                        throw new Error('Invalid PM Checklist JSON format.');
+                    }
+
+                    appState.metadata = parsed.metadata;
+                    appState.items = parsed.items;
+                    appState.signOff = { ...defaultSignOffState(), ...(parsed.signOff || {}) };
+                    saveState();
+                    bindMetadataInputs();
+                    setFilter('all');
+                    showToast(`Imported checklist "${file.name}" successfully.`, 'success');
+                } catch (err) {
+                    console.error('Import JSON error:', err);
+                    showToast('Invalid JSON file. Please select a valid PM checklist JSON export.', 'error');
+                } finally {
+                    event.target.value = '';
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function exportCSV() {
+            try {
+                const categoryMap = {};
+                CATEGORIES.forEach(c => { categoryMap[c.id] = c.title; });
+
+                const headers = [
+                    'Equipment ID',
+                    'Machine Name',
+                    'Technician',
+                    'Inspection Date',
+                    'Shift',
+                    'Frequency',
+                    'Category',
+                    'Item #',
+                    'Inspection Task',
+                    'Target Specification',
+                    'Status',
+                    'Technician Notes / Measured Value',
+                    'Stage 1 Tech Sign-Off',
+                    'Stage 1 Timestamp',
+                    'Stage 2 Engineer Approval',
+                    'Stage 2 Timestamp',
+                    'Engineer Notes'
+                ];
+
+                const rows = appState.items.map((item, index) => [
+                    appState.metadata.equipmentId || '',
+                    appState.metadata.machineName || '',
+                    appState.metadata.technicianName || '',
+                    appState.metadata.inspectionDate || '',
+                    appState.metadata.shift || '',
+                    appState.metadata.frequency || '',
+                    categoryMap[item.categoryId] || item.categoryId,
+                    index + 1,
+                    item.task || '',
+                    item.spec || '',
+                    (item.status || 'pending').toUpperCase(),
+                    item.notes || '',
+                    appState.signOff.techSigned ? `${appState.signOff.techName} (${appState.signOff.techBadge})` : 'PENDING',
+                    appState.signOff.techTimestamp || '',
+                    appState.signOff.engApproved ? `${appState.signOff.engName} (${appState.signOff.engBadge})` : 'PENDING',
+                    appState.signOff.engTimestamp || '',
+                    appState.metadata.engineerNotes || ''
+                ]);
+
+                const csvContent = [
+                    headers.map(csvEscape).join(','),
+                    ...rows.map(r => r.map(csvEscape).join(','))
+                ].join('\r\n');
+
+                const eqSlug = (appState.metadata.equipmentId || 'equipment').replace(/[^a-z0-9_-]/gi, '_').toLowerCase();
+                const dateSlug = appState.metadata.inspectionDate || getTodayISO();
+                const filename = `pm-log_${eqSlug}_${dateSlug}.csv`;
+
+                const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+                triggerDownload(blob, filename);
+                showToast(`Exported ${filename} for Excel / CMMS.`, 'success');
+            } catch (err) {
+                console.error('CSV Export failed:', err);
+                showToast('Failed to generate CSV export.', 'error');
+            }
+        }
+
+        function csvEscape(val) {
+            const str = String(val ?? '');
+            if (str.includes('"') || str.includes(',') || str.includes('\n') || str.includes('\r')) {
+                return `"${str.replace(/"/g, '""')}"`;
+            }
+            return str;
+        }
+
+        function triggerDownload(blob, filename) {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        // =========================================================================
+        // 7. UI HELPERS (CUSTOM MODALS, TOASTS, XSS ESCAPING)
+        // =========================================================================
+        function escapeHTML(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+
+            const styles = {
+                success: 'bg-slate-900 text-white border-l-4 border-emerald-500',
+                error: 'bg-slate-900 text-white border-l-4 border-rose-500',
+                info: 'bg-slate-900 text-white border-l-4 border-orange-500'
+            };
+
+            toast.className = `pointer-events-auto rounded-xl shadow-xl px-4 py-3 text-xs sm:text-sm font-medium flex items-center justify-between gap-3 transform transition-all duration-300 translate-y-2 opacity-0 ${styles[type] || styles.info}`;
+            toast.innerHTML = `
+                <span>${escapeHTML(message)}</span>
+                <button type="button" onclick="this.parentElement.remove()" class="text-slate-400 hover:text-white shrink-0">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            `;
+
+            container.appendChild(toast);
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3800);
+        }
+
+        function showConfirmModal(title, message, onConfirm, onCancel = null) {
+            const modal = document.getElementById('confirm-modal');
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+
+            const okBtn = document.getElementById('confirm-ok-btn');
+            const cancelBtn = document.getElementById('confirm-cancel-btn');
+
+            // Clone buttons to clear previous listeners
+            const newOkBtn = okBtn.cloneNode(true);
+            const newCancelBtn = cancelBtn.cloneNode(true);
+            okBtn.parentNode.replaceChild(newOkBtn, okBtn);
+            cancelBtn.parentNode.replaceChild(newCancelBtn, cancelBtn);
+
+            const close = () => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            };
+
+            newOkBtn.addEventListener('click', () => {
+                close();
+                if (onConfirm) onConfirm();
+            });
+
+            newCancelBtn.addEventListener('click', () => {
+                close();
+                if (onCancel) onCancel();
+            });
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        // Boot application once DOM is ready
+        window.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
