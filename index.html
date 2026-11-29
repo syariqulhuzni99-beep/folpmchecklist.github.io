@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FOL PM Digitalization Checklist </title>
+  <title>PM Digitalization Checklist (3-Section Workflow)</title>
   <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
   <style>
     :root {
@@ -57,7 +57,6 @@
     .badge-approved { background: #dcfce7; color: #166534; }
     .badge-rejected { background: #fee2e2; color: #991b1b; }
 
-    /* 3-Section Navigation Tabs */
     .nav-tabs {
       display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px;
       background: #fff; padding: 8px; border-radius: 12px; border: 1px solid var(--border);
@@ -161,7 +160,6 @@
     .err { color: var(--danger); font-size: 12px; margin-top: 8px; font-weight: 600; }
     .empty-state { text-align: center; padding: 36px 16px; color: var(--muted); font-size: 14px; }
 
-    /* Modal for Reviewing Pending / Approved Records */
     .modal-backdrop {
       position: fixed; inset: 0; background: rgba(15,23,42,0.65);
       display: none; align-items: center; justify-content: center; padding: 16px; z-index: 999;
@@ -190,7 +188,7 @@
   <!-- LOGIN SCREEN -->
   <div id="loginScreen">
     <div class="login-card">
-      <h1>FOL PM Digital Checklist</h1>
+      <h1>PM Digital Checklist</h1>
       <p>Sign in as Technician or Engineer to continue.</p>
       <div class="quick-btns">
         <button type="button" onclick="quickFill('TECHNICIAN','1234')">Technician (1234)</button>
@@ -209,7 +207,7 @@
   <div id="appScreen">
     <header>
       <div>
-        <h2>FOL PM Digitalization Checklist</h2>
+        <h2>PM Digitalization Checklist</h2>
         <div style="font-size:12px; color:#cbd5e1;">1:1 Original Excel Engine • Pending Queue • Approved Tracking Records</div>
       </div>
       <div class="user-bar">
@@ -231,7 +229,7 @@
       </button>
     </div>
 
-    <!-- ==================== SECTION 1: FILL-IN & TEMPLATES ==================== -->
+    <!-- SECTION 1: FILL-IN & TEMPLATES -->
     <div id="secFill">
       <div class="grid">
         <div class="sidebar no-print">
@@ -324,7 +322,6 @@
               </table>
             </div>
 
-            <!-- STAGE 1: TECHNICIAN SUBMIT TO PENDING ENGINEER -->
             <div class="sign-box">
               <h4>Stage 1: Technician Sign-Off & Submit to Pending Engineer</h4>
               <div class="row-2">
@@ -346,7 +343,7 @@
       </div>
     </div>
 
-    <!-- ==================== SECTION 2: PENDING ENGINEER ==================== -->
+    <!-- SECTION 2: PENDING ENGINEER -->
     <div id="secPending" style="display:none;">
       <div class="card">
         <div class="toolbar">
@@ -359,7 +356,7 @@
       </div>
     </div>
 
-    <!-- ==================== SECTION 3: APPROVED RECORDS ==================== -->
+    <!-- SECTION 3: APPROVED RECORDS -->
     <div id="secApproved" style="display:none;">
       <div class="card">
         <div class="toolbar">
@@ -392,7 +389,6 @@
     ENGINEER:   { pass: '4321', role: 'eng',  label: 'ENGINEER' }
   };
 
-  // IndexedDB for storing exact original .xlsx binaries
   const DB_NAME = 'PM_Exact_Templates_DB_v8';
   const STORE_NAME = 'xlsx_files';
 
@@ -478,7 +474,7 @@
     const cycle = tpl.cycle || 13;
     const pmDone = 'WW700';
     return {
-      recordId: null, // links to existing record if re-editing a rejected submission
+      recordId: null,
       templateName: tplName,
       hasOriginalXlsx: !!tpl.hasOriginalXlsx,
       sheetName: tpl.sheetName || '',
@@ -522,7 +518,6 @@
       err.textContent = '';
       document.getElementById('loginScreen').style.display = 'none';
       document.getElementById('appScreen').style.display = 'block';
-      // Default Engineer to Pending tab if there are pending items
       const pendingCount = records.filter(r => r.workflow === 'PENDING_ENG').length;
       activeTab = (currentUser.role === 'eng' && pendingCount > 0) ? 'pending' : 'fill';
       renderAll();
@@ -598,7 +593,6 @@
     uBadge.textContent = currentUser.label;
     uBadge.className = 'badge ' + (isEng ? 'badge-eng' : 'badge-tech');
 
-    // Update Tab visibility & counters
     const pendingList = records.filter(r => r.workflow === 'PENDING_ENG' || r.workflow === 'REJECTED');
     const approvedList = records.filter(r => r.workflow === 'APPROVED');
     document.getElementById('countPending').textContent = pendingList.length;
@@ -844,7 +838,6 @@
       records.unshift(snapshot);
     }
 
-    // Reset current draft form cleanly
     state = createInitialState(state.templateName);
     persist();
     alert('Submitted! This PM checklist is now in Section 2 (Pending Engineer).');
@@ -978,7 +971,7 @@
     if (rec) exportExactExcel(rec);
   }
 
-  // --- EXCELJS 1:1 PARSER WITH FIXED SIGNATURE PLACEMENT ---
+  // --- EXCELJS BORDER-AWARE 1:1 PARSER ---
   function cellToText(cell) {
     if (!cell || cell.value === null || cell.value === undefined) return '';
     const v = cell.value;
@@ -991,6 +984,22 @@
       if (v.result !== undefined && v.result !== null) return String(v.result).trim();
     }
     return '';
+  }
+
+  function hasSideBorder(cell) {
+    const check = (c) => {
+      const b = c && c.border;
+      return Boolean(b && ((b.left && b.left.style) || (b.right && b.right.style)));
+    };
+    return check(cell) || (cell && cell.master ? check(cell.master) : false);
+  }
+
+  function hasTopBorder(cell) {
+    const check = (c) => {
+      const b = c && c.border;
+      return Boolean(b && b.top && b.top.style);
+    };
+    return check(cell) || (cell && cell.master ? check(cell.master) : false);
   }
 
   function findNextCellOutsideMerge(ws, r, c) {
@@ -1105,7 +1114,7 @@
         rowTexts.push(txt);
         const low = txt.toLowerCase();
 
-        // 1. FIXED SIGNATURE PLACEMENT FOR FORMAT A (1 row ABOVE signature labels)
+        // Format A signatures (1 row above signature labels)
         if (/tech\s*signature/.test(low) && r > 1) {
           metaCells.techSign = { r: r - 1, c, mode: 'above' };
         }
@@ -1113,7 +1122,7 @@
           metaCells.engSign = { r: r - 1, c, mode: 'above' };
         }
 
-        // 2. FIXED SIGNATURE PLACEMENT FOR FORMAT B (PERFORMED BY / VERIFY BY)
+        // Format B signatures (PERFORMED BY / VERIFY BY)
         if (!metaCells.techSign && /^performed\s*by/.test(low)) {
           const colonIdx = txt.indexOf(':');
           if (colonIdx !== -1 && txt.includes('___')) {
@@ -1133,7 +1142,6 @@
           }
         }
 
-        // 3. TOP METADATA CELLS (INLINE OR ADJACENT)
         const captureMeta = (key, regex) => {
           if (metaCells[key] || !regex.test(low)) return;
           const colonIdx = txt.indexOf(':');
@@ -1199,30 +1207,66 @@
       }
     }
 
+    // Extract checklist items with BORDER-AWARE boundary & CONTINUATION-LINE merging
     if (headerRow > 0) {
+      const tableHasBorders =
+        hasSideBorder(ws.getCell(headerRow, colMap.status)) ||
+        hasSideBorder(ws.getCell(headerRow + 1, colMap.status)) ||
+        hasSideBorder(ws.getCell(headerRow + 2, colMap.status));
+
       let lastArea = 'General';
+      let prevHadDash = false;
+
       for (let r = headerRow + 1; r <= maxR; r++) {
-        const itemText = cellToText(ws.getCell(r, colMap.item));
+        const col1Text = cellToText(ws.getCell(r, 1));
+        const rawItem = cellToText(ws.getCell(r, colMap.item));
         const areaText = colMap.area ? cellToText(ws.getCell(r, colMap.area)) : '';
         const specText = colMap.spec ? cellToText(ws.getCell(r, colMap.spec)) : '';
-        const rowWhole = (areaText + ' ' + itemText).toLowerCase();
+        const stCell = ws.getCell(r, colMap.status);
+        const itCell = ws.getCell(r, colMap.item);
+        const rowWhole = (col1Text + ' ' + areaText + ' ' + rawItem).toLowerCase();
 
-        if (/(4\.0\]|feedback\s*and\s*actions|performed\s*by\s*:|verify\s*by\s*:|this\s*preventive\s*maintenance)/i.test(rowWhole)) {
+        // 1. Stop at next numbered section (e.g. 3.0, 4.0]) or footer labels
+        if (/^[3-9]\.0\]?$/.test(col1Text)) break;
+        if (/(4\.0\]|feedback\s*and\s*actions|performed\s*by\s*:|verify\s*by\s*:|this\s*preventive\s*maintenance|operating\s*spec\s*reference)/i.test(rowWhole)) {
           break;
         }
-        if (!itemText && !areaText) continue;
-        if (!itemText || itemText.length < 2 || /^(items?|clean|change|remarks?)$/i.test(itemText)) {
+
+        // 2. Stop as soon as the bordered checklist table ends
+        if (tableHasBorders && items.length > 0 && !hasSideBorder(stCell) && !hasSideBorder(itCell)) {
+          break;
+        }
+
+        if (!rawItem && !areaText) continue;
+        if (!rawItem || rawItem.length < 2 || /^(items?|clean|change|remarks?)$/i.test(rawItem)) {
           if (areaText && /perform\s+.*pm/i.test(areaText)) {
             items.push({ rowNum: r, area: 'PM Task', item: areaText, spec: specText || '-' });
           }
           continue;
         }
 
+        // 3. Merge continuation sub-lines (e.g. "FOR BLUE M OVEN ONLY", "(MAX LIMIT + 1C°)") into previous item
+        const isContinuation =
+          items.length > 0 &&
+          !hasTopBorder(stCell) &&
+          (
+            (prevHadDash && !rawItem.startsWith('-')) ||
+            rawItem.startsWith('(') ||
+            /^for\s+/i.test(rawItem)
+          );
+
+        if (isContinuation) {
+          items[items.length - 1].item += ' ' + rawItem;
+          continue;
+        }
+
         if (areaText) lastArea = areaText;
+        prevHadDash = rawItem.startsWith('-');
+
         items.push({
           rowNum: r,
           area: colMap.area ? lastArea : 'General',
-          item: itemText.replace(/^-\s*/, ''),
+          item: rawItem.replace(/^-\s*/, ''),
           spec: specText || '-'
         });
       }
@@ -1231,7 +1275,6 @@
     return { sheetName: ws.name, meta, metaCells, colMap, tools, items };
   }
 
-  // EXPORT EXACT 1:1 ORIGINAL EXCEL (.XLSX) FOR ANY RECORD OR DRAFT
   async function exportExactExcel(rec) {
     const safeId = (rec.assetId || rec.equipment || 'PM').replace(/[^a-zA-Z0-9_-]/g, '_');
     const safeWW = (rec.pmDone || 'WW').replace(/[^a-zA-Z0-9_-]/g, '');
@@ -1284,7 +1327,6 @@
       return;
     }
 
-    // Fallback for built-in demo template
     const wb = new ExcelJS.Workbook();
     const ws = wb.addWorksheet('PM_Report');
     ws.addRow(['PREVENTIVE MAINTENANCE (PM) DIGITAL REPORT']);
@@ -1298,7 +1340,6 @@
     triggerDownload(outBuf, outName);
   }
 
-  // EXPORT MASTER TRACKING LOG OF ALL APPROVED RECORDS
   async function exportMasterTrackingLog() {
     const approved = records.filter(r => r.workflow === 'APPROVED');
     if (approved.length === 0) return alert('No approved records to export.');
