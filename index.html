@@ -1275,10 +1275,31 @@
     return { sheetName: ws.name, meta, metaCells, colMap, tools, items };
   }
 
+  // EXPORT 1:1 ORIGINAL EXCEL WITH 1-PAGE A4 PRINT SETUP
   async function exportExactExcel(rec) {
     const safeId = (rec.assetId || rec.equipment || 'PM').replace(/[^a-zA-Z0-9_-]/g, '_');
     const safeWW = (rec.pmDone || 'WW').replace(/[^a-zA-Z0-9_-]/g, '');
     const outName = `PM_${safeId}_${safeWW}.xlsx`;
+
+    const applyOnePagePrintSetup = (ws) => {
+      const prevSetup = ws.pageSetup || {};
+      ws.pageSetup = {
+        ...prevSetup,
+        paperSize: 9, // A4
+        orientation: prevSetup.orientation || 'portrait',
+        fitToPage: true,
+        fitToWidth: 1,
+        fitToHeight: 1,
+        horizontalCentered: true,
+        margins: {
+          left: 0.25, right: 0.25,
+          top: 0.3, bottom: 0.3,
+          header: 0.15, footer: 0.15
+        }
+      };
+      // Remove fixed percentage scale so Excel strictly obeys Fit-to-1-Page
+      delete ws.pageSetup.scale;
+    };
 
     const origBuffer = rec.hasOriginalXlsx ? await getOriginalFile(rec.templateName) : null;
 
@@ -1322,6 +1343,9 @@
         }
       });
 
+      // Enforce 1-page A4 print layout on every sheet in the workbook
+      wb.eachSheet(sheet => applyOnePagePrintSetup(sheet));
+
       const outBuf = await wb.xlsx.writeBuffer();
       triggerDownload(outBuf, outName);
       return;
@@ -1336,6 +1360,7 @@
     ws.addRow([]);
     ws.addRow(['No', 'Module / Area', 'Inspection Item', 'Requirements / Spec', 'Status', 'Actual / Reading', 'Remarks']);
     rec.items.forEach((r, i) => ws.addRow([i + 1, r.area, r.item, r.spec, r.status, r.reading, r.remarks]));
+    applyOnePagePrintSetup(ws);
     const outBuf = await wb.xlsx.writeBuffer();
     triggerDownload(outBuf, outName);
   }
